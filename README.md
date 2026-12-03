@@ -4,15 +4,43 @@
 
 A desktop app that shows the totals that a [pear-metrics-collector] writes for one Pear app. The install side is [pear-metrics].
 
-This package is in early development and shows no metrics yet. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
+This package is in early development. It shows one chart: the DHT requests of all installs per 5 minutes. See [Show the totals of a collector](#totals) for how to run it. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
 
 - Peer-to-Peer Over-the-Air updates with update-restart
 - Embedded [bare][bare] runtime workers
 - Application storage management
 - Staged deployment pipeline with multisig production releases
 
+## Show the totals of a collector <a name="totals"></a>
+
+Pear Dashboard reads the totals of one [pear-metrics-collector] with the read token of that collector. The collector prints the read token at `--init`, and again with `--tokens`. The dashboard only reads. It gets the totals from the blind peers in the token, also while the collector is offline.
+
+The install needs the folders `pear-metrics` and `pear-metrics-collector` next to this one, because the collector is a local dependency for now. npm installs it as a copy (see `.npmrc`), so run the install again after a change in the collector.
+
+```sh
+npm run install:mac   # macOS
+npm run install:all   # Windows and Linux
+```
+
+Start with the read token:
+
+```sh
+npm start -- --read <read token>
+```
+
+Or put the token in `metrics.readToken` in `package.json` and run `npm start`. The flag wins over the field. Do not commit the token. A token on the command line shows in the process list of the machine. The field does not.
+
+The window has a status line and one chart. The status line says if the dashboard is connected to a blind peer and when the newest total starts. The chart shows the DHT requests per 5 minutes for the last 2 hours, as responses and timeouts, added up over all versions, platforms and processes. The collector counts the current 5 minutes again about once a minute, so the last point moves. 5 minutes without a total are a gap in the line.
+
+To try it on one machine, run `npm run dev:network` in the folder of the collector and follow what it prints (see "Try it locally" in the collector's README). Then pass the read token and the bootstrap node of that network:
+
+```sh
+npm start -- --read <read token> --bootstrap 127.0.0.1:<port>
+```
+
 ## Table of Contents
 
+- [Show the totals of a collector](#totals)
 - [Related Repositories](#related-repositories)
 - [OS Support](#os-support)
 - [Requirements](#requirements)

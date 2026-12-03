@@ -37,6 +37,12 @@ The code is small — read it for the wiring; below are only the non-obvious fac
 - Once the worker is in-project it resolves against **this** `package.json`, not the
   package's — so Node builtins it uses need an `imports` entry (see AGENTS.md
   contracts). A missing entry only fails in a packaged build.
+- The renderer has no bundler. `renderer/index.html` loads ECharts with a script
+  tag from `../node_modules/echarts/dist/echarts.min.js`, which sets
+  `window.echarts`. The path also resolves in the packaged app (asar is off), but
+  only while `echarts` is in `dependencies`: the packager drops `devDependencies`.
+- `metrics:state` carries what `lib/dht-requests.js` returns; `renderer/chart.js`
+  reads the same point layout (`[start, responses, timeouts]`, start in UTC).
 - Pipe protocol = plain UTF-8 strings in FramedStream frames, matched by exact
   equality, except `metrics:read <token>` and `metrics:state <json>`, which carry
   a payload after the first space. Unknown →worker strings are answered with
