@@ -1,8 +1,10 @@
-# hello-pear-electron <a name="hello-pear-electron"></a>
+# pear-dashboard <a name="pear-dashboard"></a>
 
-> Pear Hello World for Electron with `pear-runtime`
+> Dashboard for opt-in metrics from Pear app installs
 
-End-to-end boilerplate for embedding [pear-runtime][pear-runtime] into [Electron][electron] apps and deploying peer-to-peer application updates.
+A desktop app that shows the totals that a [pear-metrics-collector] writes for one Pear app. The install side is [pear-metrics].
+
+This package is in early development and shows no metrics yet. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
 
 - Peer-to-Peer Over-the-Air updates with update-restart
 - Embedded [bare][bare] runtime workers
@@ -629,6 +631,9 @@ pear multisig commit <touched-link> <request> ...responses
 <!-- Reference Links -->
 
 [pear-runtime]: https://github.com/holepunchto/pear-runtime
+[pear-metrics]: https://github.com/probe-lab/pear-metrics
+[pear-metrics-collector]: https://github.com/probe-lab/pear-metrics-collector
+[hello-pear-electron]: https://github.com/holepunchto/hello-pear-electron
 [electron]: https://www.electronjs.org/
 [bare]: https://github.com/holepunchto/bare
 [nodejs]: https://nodejs.org

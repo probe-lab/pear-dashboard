@@ -1,9 +1,9 @@
 {
-  "name": "hello-pear-electron",
-  "productName": "HelloPear",
+  "name": "pear-dashboard",
+  "productName": "PearDashboard",
   "version": "1.0.0",
-  "upgrade": "pear://<YOUR_KEY_HERE>",
-  "description": "",
+  "upgrade": "pear://1e711shrw79m8xwoaeso7pb95hp8szeqkxxzw4jafoqt99j9bz9y",
+  "description": "Dashboard for opt-in metrics from Pear app installs",
   "license": "",
   "author": "",
   "type": "commonjs",

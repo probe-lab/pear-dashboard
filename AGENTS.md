@@ -20,7 +20,7 @@ npm start -- --updates               # dev + update download (apply can't work i
 npm start -- --storage <dir>         # second instance / custom storage
 npm run lint                         # prettier --check . && lunte  (= CI)
 npm run format                       # prettier --write . && lunte --fix
-npm run package                      # → out/HelloPear-<platform>-<arch>/
+npm run package                      # → out/PearDashboard-<platform>-<arch>/
 npm run make                         # → installers in out/make/
 ```
 
