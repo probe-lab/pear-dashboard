@@ -8,6 +8,8 @@ const FramedStream = require('framed-stream')
 const path = require('bare-path')
 const dir = require('bare-storage')
 const { isBareKit } = require('which-runtime')
+const Reader = require('pear-metrics-collector/lib/reader')
+const dhtRequests = require('../lib/dht-requests')
 
 // mobile doesn't have the executable path (argv[0])
 // and the worker entry path (argv[1]) in the workers argv‘s
@@ -23,9 +25,12 @@ const updaterConfig = {
   app: argv(5) // argv[5] is undefined in mobile
 }
 
+// DHT bootstrap nodes of a test network, as host:port,host:port
+const bootstrap = argv(6) ? argv(6).split(',') : undefined
+
 const pipe = new FramedStream(Bare.IPC)
 const store = new Corestore(path.join(updaterConfig.dir, 'pear-runtime', 'corestore'))
-const swarm = new Hyperswarm()
+const swarm = new Hyperswarm({ bootstrap })
 const pear = new PearRuntime({ ...updaterConfig, swarm, store })
 
 pear.updater.on('error', (err) => pipe.write('updater-error ' + err.message))
@@ -48,7 +53,81 @@ pear.updater.on('updating', () => pipe.write('updating'))
 pear.updater.on('updated', () => pipe.write('updated'))
 pear.on('minver-required', () => pipe.write('minver-required')) // for mobile store update notification
 
+// What the window shows. `token` is 'none', 'invalid' or 'ok'. `newest` and
+// `points` come from lib/dht-requests.js.
+const metrics = { token: 'none', error: null, connected: false, newest: null, points: [] }
+
+// The totals database that the window shows. Today a reader opens it with a
+// read token. The code below only needs its rows and an event when they
+// change, so another way to open it fits in here.
+let totals = null
+let reading = null
+let changed = false
+
+function sendMetrics() {
+  if (!pipe.destroyed) pipe.write('metrics:state ' + JSON.stringify(metrics))
+}
+
+// Reads the rows again, and once more if they changed in the meantime
+function readTotals() {
+  changed = true
+  if (reading !== null) return
+
+  reading = (async () => {
+    while (changed && totals !== null && !totals.closing) {
+      changed = false
+      Object.assign(metrics, await dhtRequests(totals.bee))
+      metrics.error = null
+      sendMetrics()
+    }
+  })()
+    .catch((err) => {
+      metrics.error = err.message
+      sendMetrics()
+    })
+    .finally(() => {
+      reading = null
+      if (changed) readTotals()
+    })
+}
+
+// The token comes over the pipe, not as an argument: arguments show in the
+// process list of the machine
+async function openTotals(token) {
+  if (totals !== null) return
+  if (token === '') return sendMetrics()
+
+  try {
+    totals = new Reader(store.namespace('reader'), { dht: swarm.dht, token })
+  } catch (err) {
+    metrics.token = 'invalid'
+    metrics.error = err.message
+    return sendMetrics()
+  }
+
+  metrics.token = 'ok'
+  metrics.error = null
+  totals.on('update', readTotals)
+  totals.on('connect', () => {
+    metrics.connected = true
+    sendMetrics()
+  })
+  totals.on('disconnect', () => {
+    metrics.connected = false
+    sendMetrics()
+  })
+
+  try {
+    await totals.ready()
+    readTotals() // the rows from the last run, before any connection
+  } catch (err) {
+    metrics.error = err.message
+    sendMetrics()
+  }
+}
+
 goodbye(async () => {
+  if (totals !== null) await totals.close()
   await swarm.destroy()
   await pear.close()
   await store.close()
@@ -56,6 +135,8 @@ goodbye(async () => {
 
 pipe.on('data', async (data) => {
   const message = data.toString()
+  if (message.startsWith('metrics:read ')) return openTotals(message.slice('metrics:read '.length))
+  if (message === 'metrics:get') return sendMetrics()
   if (message !== 'pear:applyUpdate') {
     pipe.write('unknown-message ' + message)
     return

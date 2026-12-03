@@ -20,6 +20,8 @@ const cmd = command(
   appName,
   flag('--storage <dir>', 'pass custom storage to pear-runtime'),
   flag('--no-updates', 'start without OTA updates'),
+  flag('--read <token>', 'read token of the collector to show'),
+  flag('--bootstrap <nodes>', 'DHT bootstrap nodes as host:port,host:port (for a test network)'),
   flag('--no-sandbox', 'start without Chromium sandbox').hide()
 )
 
@@ -27,6 +29,8 @@ cmd.parse(app.isPackaged ? process.argv.slice(1) : process.argv.slice(2))
 
 const pearStore = cmd.flags.storage
 const updates = cmd.flags.updates
+const readToken = cmd.flags.read || pkg.metrics?.readToken || ''
+const bootstrap = cmd.flags.bootstrap || ''
 
 if (pearStore) app.setPath('userData', pearStore)
 
@@ -98,9 +102,13 @@ function getWorker(specifier) {
     upgrade,
     productName + extension,
     dir,
-    appPath
+    appPath,
+    bootstrap
   ])
   const pipe = new FramedStream(worker)
+
+  // Not a worker argument: those show in the process list of the machine
+  if (specifier === mainWorkerSpecifier) pipe.write('metrics:read ' + readToken)
 
   function sendWorkerStdout(data) {
     sendToAll('pear:worker:stdout:' + specifier, data)

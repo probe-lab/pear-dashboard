@@ -5,7 +5,8 @@
 > the code is the reference for everything else. Index: [AGENTS.md](../AGENTS.md).
 
 Renderer (sandboxed) ↔ `window.bridge` (Electron IPC) ↔ main (broker only) ↔ fd-3
-FramedStream pipe ↔ Bare worker (`hello-pear-worker`: swarm + corestore + updater).
+FramedStream pipe ↔ Bare worker (`hello-pear-worker`: swarm + corestore + updater,
+plus the reader of a collector's totals from `pear-metrics-collector`).
 The code is small — read it for the wiring; below are only the non-obvious facts.
 
 - The paparam parse at the top of `electron/main.js` throws on **any** unknown flag
@@ -15,11 +16,21 @@ The code is small — read it for the wiring; below are only the non-obvious fac
 - The worker specifier `'/workers/main.js'` is the worker's **identity** — embedded
   in every IPC channel name; must start with `/`; `pear:startWorker` resolves any
   renderer-supplied specifier with **no allowlist**.
-- Six-arg spawn order (`getWorker()` → worker argv): `updates`, `version`,
-  `upgrade`, bundle name (`productName`+ext), storage dir, installed app path.
-  Cross-package contract with `hello-pear-worker` — wrong-but-parseable orders fail
+- Seven-arg spawn order (`getWorker()` → worker argv): `updates`, `version`,
+  `upgrade`, bundle name (`productName`+ext), storage dir, installed app path,
+  DHT bootstrap nodes (empty for the public DHT). The first six are a cross-package
+  contract with `hello-pear-worker` — wrong-but-parseable orders fail
   silently. (Worker reads at offset +2 on desktop, 0 on mobile/BareKit; the package
-  is shared with `pear-mobile` hosts.)
+  is shared with `pear-mobile` hosts.) In dev the app path arrives as the string
+  `null`, so the seventh position does not move.
+- The read token never goes into the worker argv (argv shows in the process list):
+  main writes `metrics:read <token>` to the pipe at spawn, also with an empty token.
+  With `--read` the token is still in the argv of Electron itself; the
+  `package.json#metrics.readToken` field avoids that.
+- `pear-metrics-collector` is a local `file:` dependency. `.npmrc` sets
+  `install-links=true`, so npm installs a copy and dedupes its dependencies; a
+  symlink would bring a second corestore and hypercore from the collector's own
+  `node_modules`. After a change in the collector, run the install again.
 - The worker is a module for cross-platform reuse (desktop + mobile). For a
   single-platform project, copy `hello-pear-worker/index.js` into
   `workers/main.js` and develop it in-project (per that package's README).
@@ -27,14 +38,16 @@ The code is small — read it for the wiring; below are only the non-obvious fac
   package's — so Node builtins it uses need an `imports` entry (see AGENTS.md
   contracts). A missing entry only fails in a packaged build.
 - Pipe protocol = plain UTF-8 strings in FramedStream frames, matched by exact
-  equality. Unknown →worker strings get `console.log`ged; unknown worker→ strings
-  are forwarded to the renderer.
+  equality, except `metrics:read <token>` and `metrics:state <json>`, which carry
+  a payload after the first space. Unknown →worker strings are answered with
+  `unknown-message <string>`; all worker→ strings are forwarded to the renderer.
 - `pear:applyUpdate` is hardwired to `'/workers/main.js'`, lazily respawns a dead
   worker, and its promise has no reject/timeout — any failure = renderer hangs.
 - `sendToAll` broadcasts every worker channel to **all** windows; nothing restarts
   a crashed worker.
 - Per-platform storage dir is chosen in `getWorker()` (dev:
-  `<tmpdir>/pear/PearDashboard`). Inside: `pear-runtime/corestore`,
+  `<tmpdir>/pear/PearDashboard`). Inside: `pear-runtime/corestore` (the copy of the
+  totals is in its `reader` namespace, one part per database key),
   `pear-runtime/next/<length>.<fork>/` (wiped on every updates-enabled launch),
   `app-storage/` (suggested `pear.storage` for app data).
 - **A stall is usually the network, not the code, and the two look identical.** An

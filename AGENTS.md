@@ -18,6 +18,8 @@ npm only — pnpm breaks `forge.config.js` (undeclared hoisted `pear-link`).
 npm start                            # dev, updates OFF
 npm start -- --updates               # dev + update download (apply can't work in dev)
 npm start -- --storage <dir>         # second instance / custom storage
+npm start -- --read <token>          # read token of a collector (or package.json#metrics.readToken)
+npm start -- --bootstrap <nodes>     # DHT bootstrap nodes of a test network, host:port,host:port
 npm run lint                         # prettier --check . && lunte  (= CI)
 npm run format                       # prettier --write . && lunte --fix
 npm run package                      # → out/PearDashboard-<platform>-<arch>/
@@ -35,9 +37,13 @@ well-formed key committed.
 
 ## Contracts: editing one side breaks the other, often silently
 
-- Six-arg spawn argv order: `getWorker()` in `electron/main.js` ↔ the worker's positional reads
+- Seven-arg spawn argv order: `getWorker()` in `electron/main.js` ↔ the worker's positional reads
 - Specifier `'/workers/main.js'`: renderer ↔ IPC channel names
 - Pipe strings `updating`/`updated`/`pear:applyUpdate`/`pear:updateApplied`; FramedStream on both ends
+- Pipe strings with a payload after one space: `metrics:read <token>` (main → worker,
+  once at spawn), `metrics:state <json>` (worker → window); `metrics:get` asks the
+  worker to send the state again
+- `package.json#metrics.readToken` stays empty in git; `--read` wins over it
 - Node builtins used under `workers/` ↔ `package.json#imports`: Bare has no `events`,
   so in-project worker code needs a `{"bare": "bare-events", "default": "events"}`
   entry (hypercore and hyperswarm ship the same map). Dev silently resolves a hoisted
