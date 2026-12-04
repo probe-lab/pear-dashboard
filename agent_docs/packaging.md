@@ -19,6 +19,11 @@
 - The snap maker force-sets `base: core24`, strict confinement, name/version and
   the app command (`PearDashboard --no-sandbox`) **after** merging config — overriding
   those in the `snapcraft` block is silently ignored.
+- **Not renamed yet:** `flatpak/*` and the flatpak `appId` in `forge.config.js` still
+  say `HelloPear` (`command`, the launcher path, `cp -r ./HelloPear-*/*`, the file
+  names), and the snap texts and contact are the template's. The Flatpak build
+  cannot find the `PearDashboard-*` output until they follow `productName`. The
+  app id needs a decision first.
 - The flatpak maker emits a **tarball** consumed by `flatpak/*.yml`, whose
   URLs/sha512 are localhost placeholders; version syncs by hand in three places.
 - deb/rpm/zip makers are installed but unconfigured. The prebuild plugins rename

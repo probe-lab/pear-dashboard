@@ -15,7 +15,7 @@ This package is in early development. It shows one chart: the DHT requests of al
 
 Pear Dashboard reads the totals of one [pear-metrics-collector] with the read token of that collector. The collector prints the read token at `--init`, and again with `--tokens`. The dashboard only reads. It gets the totals from the blind peers in the token, also while the collector is offline.
 
-The install needs the folders `pear-metrics` and `pear-metrics-collector` next to this one, because the collector is a local dependency for now. npm installs it as a copy (see `.npmrc`), so run the install again after a change in the collector.
+The install needs the folders `pear-metrics` and `pear-metrics-collector` next to this one, because the collector is a local dependency for now. npm installs it as a copy (see `.npmrc`) and does not refresh that copy by itself. After a change in the collector, remove `node_modules/pear-metrics-collector` and `node_modules/pear-metrics`, then run the install again.
 
 ```sh
 npm run install:mac   # macOS

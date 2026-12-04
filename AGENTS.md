@@ -1,10 +1,14 @@
 # AGENTS.md
 
-Holepunch's template for Electron apps with **peer-to-peer OTA updates** (no update
-server). The demo UI is trivial on purpose: the plumbing is the product and forks build
-their app on top of it. Stack: Electron ^40 + Forge ^7.11 (CommonJS), `pear-runtime`
-(worker body in the `hello-pear-worker` package), prettier + lunte.
-[README](README.md) = the human deployment manual (stage → provision → multisig).
+Pear Dashboard: an Electron app that shows the totals of a `pear-metrics-collector`
+(read with a read token, one chart so far). It is built on Holepunch's
+`hello-pear-electron` template for Electron apps with **peer-to-peer OTA updates**
+(no update server), and the update plumbing is still the template's. Stack:
+Electron ^40 + Forge ^7.11 (CommonJS), `pear-runtime` (worker body inlined from the
+`hello-pear-worker` package, plus `lib/metrics-state.js`), ECharts in the window
+(no bundler), prettier + lunte.
+[README](README.md) = how to run it, then the template's deployment manual
+(stage → provision → multisig).
 
 Key fact: **the OTA updater does not run in Electron.** `electron/main.js` only
 spawns a Bare sidecar (`workers/main.js`) and pipes bytes; the updater lives in the

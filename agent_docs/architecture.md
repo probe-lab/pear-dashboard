@@ -30,7 +30,10 @@ The code is small — read it for the wiring; below are only the non-obvious fac
 - `pear-metrics-collector` is a local `file:` dependency. `.npmrc` sets
   `install-links=true`, so npm installs a copy and dedupes its dependencies; a
   symlink would bring a second corestore and hypercore from the collector's own
-  `node_modules`. After a change in the collector, run the install again.
+  `node_modules`. npm does
+  not refresh the copy by itself (a plain install says "up to date"): after a change in
+  the collector, remove `node_modules/pear-metrics-collector` and
+  `node_modules/pear-metrics`, then install again.
 - The worker is a module for cross-platform reuse (desktop + mobile). For a
   single-platform project, copy `hello-pear-worker/index.js` into
   `workers/main.js` and develop it in-project (per that package's README).
@@ -45,6 +48,15 @@ The code is small — read it for the wiring; below are only the non-obvious fac
 - The window follows the look of pears.com (colors and fonts are CSS variables in
   `renderer/index.html`). It has one scheme, a dark one. The chart reads its colors
   and fonts from those variables, and draws again when a font has loaded.
+- The metrics logic of the worker is in `lib/metrics-state.js`, not in
+  `workers/main.js`: that file is inlined from `hello-pear-worker`, and
+  `npm run inline-worker` overwrites it. Only the wiring is there (the bootstrap
+  argument, the `MetricsState` object, two pipe messages, close).
+- `MetricsState` waits 250 ms after a change before it reads, so the many changes of
+  a catch-up give a few states and not hundreds. Each read parses all `agg/` rows:
+  the 5 minutes are the last part of the key, so a range read cannot pick them.
+- The `pkg` IPC call gives the window `package.json` without its `metrics` field, so
+  a read token in the file does not reach the renderer.
 - `metrics:state` carries what `lib/dht-requests.js` returns; `renderer/chart.js`
   reads the same point layout (`[start, responses, timeouts]`, start in UTC).
 - Pipe protocol = plain UTF-8 strings in FramedStream frames, matched by exact
