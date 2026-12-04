@@ -111,7 +111,9 @@ export function createChart(el, empty) {
           axisLabel: {
             ...ticks,
             formatter: (value) => time.format(value),
-            hideOverlap: true
+            hideOverlap: true,
+            // It would be under the label at the end of a line
+            showMaxLabel: false
           },
           splitLine: { show: false }
         },
