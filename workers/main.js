@@ -63,18 +63,22 @@ const metrics = { token: 'none', error: null, connected: false, newest: null, po
 let totals = null
 let reading = null
 let changed = false
+const READ_WAIT = 250 // ms
 
 function sendMetrics() {
   if (!pipe.destroyed) pipe.write('metrics:state ' + JSON.stringify(metrics))
 }
 
-// Reads the rows again, and once more if they changed in the meantime
+// Reads the rows again after a change. A new copy gets hundreds of changes in
+// a second while it catches up, so it waits a moment and reads once for all
+// of them.
 function readTotals() {
   changed = true
   if (reading !== null) return
 
   reading = (async () => {
     while (changed && totals !== null && !totals.closing) {
+      await new Promise((resolve) => setTimeout(resolve, READ_WAIT))
       changed = false
       Object.assign(metrics, await dhtRequests(totals.bee))
       metrics.error = null
