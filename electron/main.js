@@ -35,7 +35,8 @@ const bootstrap = cmd.flags.bootstrap || ''
 if (pearStore) app.setPath('userData', pearStore)
 
 ipcMain.on('pkg', (evt) => {
-  evt.returnValue = pkg
+  // The window does not need the read token: only the worker reads with it
+  evt.returnValue = { ...pkg, metrics: undefined }
 })
 
 function getAppPath() {
