@@ -27,8 +27,9 @@ export function createChart(el, empty) {
 
   new window.ResizeObserver(() => chart.resize()).observe(el)
 
-  // The colors are in the style sheet, with other values for dark mode
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render(last))
+  // The text in the chart is drawn, so it does not change by itself when a
+  // font from the style sheet is there
+  document.fonts.addEventListener('loadingdone', () => render(last))
 
   function render(points, now = Date.now()) {
     last = points
@@ -38,6 +39,12 @@ export function createChart(el, empty) {
     const totals = new Map(points.map((point) => [Date.parse(point[0] + ':00Z'), point]))
     const css = window.getComputedStyle(document.documentElement)
     const color = (name) => css.getPropertyValue(name).trim()
+
+    const ticks = {
+      color: color('--text-muted'),
+      fontFamily: color('--font-mono'),
+      fontSize: 11
+    }
 
     let shown = 0
     const series = SERIES.map(({ name, index, color: seriesColor }) => {
@@ -67,8 +74,10 @@ export function createChart(el, empty) {
           show: true,
           formatter: ({ value }) => `${name} ${number.format(value[1])}`,
           color: color('--text-primary'),
-          distance: 8,
-          padding: [3, 0]
+          distance: 4,
+          // On the surface color, so the axis line does not cross a label at 0
+          backgroundColor: color('--surface'),
+          padding: [3, 4]
         },
         labelLayout: { moveOverlap: 'shiftY' }
       }
@@ -79,7 +88,7 @@ export function createChart(el, empty) {
     chart.setOption(
       {
         animation: false,
-        textStyle: { fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
+        textStyle: { fontFamily: color('--font-sans'), fontSize: 13 },
         grid: { left: 8, right: 110, top: 40, bottom: 8, containLabel: true },
         legend: {
           top: 0,
@@ -100,7 +109,7 @@ export function createChart(el, empty) {
           axisLine: { lineStyle: { color: color('--axis') } },
           axisTick: { show: false },
           axisLabel: {
-            color: color('--text-secondary'),
+            ...ticks,
             formatter: (value) => time.format(value),
             hideOverlap: true
           },
@@ -110,7 +119,7 @@ export function createChart(el, empty) {
           type: 'value',
           min: 0,
           minInterval: 1,
-          axisLabel: { color: color('--text-secondary') },
+          axisLabel: ticks,
           splitLine: { lineStyle: { color: color('--grid'), type: 'solid', width: 1 } }
         },
         tooltip: {
@@ -120,9 +129,9 @@ export function createChart(el, empty) {
             snap: true,
             lineStyle: { color: color('--axis'), type: 'solid' }
           },
-          backgroundColor: color('--surface'),
+          backgroundColor: color('--raised'),
           borderColor: color('--grid'),
-          textStyle: { color: color('--text-primary') },
+          textStyle: { color: color('--text-primary'), fontFamily: color('--font-sans') },
           formatter: (params) => tooltip(params, color)
         },
         series
@@ -142,7 +151,7 @@ function tooltip(params, color) {
 
   const head = document.createElement('div')
   head.textContent = time.formatRange(start, start + BUCKET)
-  head.style.cssText = `color: ${color('--text-secondary')}; font-size: 12px; margin-bottom: 4px`
+  head.style.cssText = `color: ${color('--text-muted')}; font: 11px ${color('--font-mono')}; margin-bottom: 4px`
   box.append(head)
 
   for (const { seriesName, value, color: seriesColor } of params) {

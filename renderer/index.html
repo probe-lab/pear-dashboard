@@ -3,79 +3,82 @@
   <head>
     <meta charset="UTF-8" />
     <title>Pear Dashboard</title>
+    <link rel="stylesheet" href="../node_modules/@fontsource-variable/inter/wght.css" />
+    <link rel="stylesheet" href="../node_modules/@fontsource/space-mono/400.css" />
     <style>
+      /* The look of pears.com: its colors, Inter for text and Space Mono for
+         small labels. It has one scheme, a dark one. */
       :root {
-        color-scheme: light;
-        --page: #f9f9f9;
-        --surface: #ffffff;
-        --border: rgba(11, 11, 11, 0.1);
-        --text-primary: #191919;
-        --text-secondary: #666666;
-        --grid: #e7e7e7;
-        --axis: #c2c2c2;
-        --series-1: #257de0;
-        --series-2: #f47230;
-        --good: #0aac23;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          color-scheme: dark;
-          --page: #0b0b0b;
-          --surface: #191919;
-          --border: rgba(255, 255, 255, 0.1);
-          --text-primary: #efefef;
-          --text-secondary: #9c9c9c;
-          --grid: #303030;
-          --axis: #474747;
-          --series-1: #338ced;
-          --series-2: #e76624;
-        }
+        color-scheme: dark;
+        --page: #050a06;
+        --surface: #101410;
+        --raised: #212121;
+        --border: rgba(177, 217, 69, 0.31);
+        --text-primary: #ffffff;
+        --text-secondary: rgba(255, 255, 255, 0.61);
+        --text-muted: rgba(255, 255, 255, 0.37);
+        --grid: rgba(255, 255, 255, 0.1);
+        --axis: rgba(255, 255, 255, 0.37);
+        --accent: #b1d945;
+        --ink: #1a1a1a;
+        --series-1: #b1d945;
+        --series-2: #f05656;
+        --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-mono: 'Space Mono', ui-monospace, Menlo, Consolas, monospace;
       }
       body {
-        font-family:
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          sans-serif;
-        font-size: 14px;
+        font-family: var(--font-sans);
+        font-size: 15px;
+        -webkit-font-smoothing: antialiased;
         display: flex;
         flex-direction: column;
         gap: 16px;
         height: 100vh;
         box-sizing: border-box;
         margin: 0;
-        padding: 20px 24px 24px;
+        padding: 24px 28px 28px;
         background: var(--page);
         color: var(--text-primary);
       }
       header {
         display: flex;
         align-items: baseline;
-        gap: 8px;
+        gap: 12px;
       }
       h1 {
-        font-size: 16px;
-        font-weight: 600;
+        font-size: 26px;
+        font-weight: 400;
+        letter-spacing: -0.6px;
         margin: 0;
       }
+      h1 span {
+        color: var(--accent);
+      }
+      .label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
       #v {
-        color: var(--text-secondary);
+        text-transform: none;
       }
       #update-btn {
         display: none;
         margin-left: auto;
-        padding: 4px 12px;
+        padding: 8px 20px;
         font: inherit;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--surface);
-        color: var(--text-primary);
+        font-weight: 500;
+        border: 0;
+        border-radius: 9999px;
+        background: var(--accent);
+        color: var(--ink);
         cursor: pointer;
       }
       #status {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         margin: 0;
         color: var(--text-secondary);
       }
@@ -85,36 +88,34 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: var(--axis);
+        background: var(--text-muted);
       }
       #status.connected::before {
-        background: var(--good);
+        background: var(--accent);
       }
       .card {
         flex: 1;
         min-height: 0;
         display: flex;
         flex-direction: column;
-        padding: 16px 20px 12px;
+        padding: 24px 28px 16px;
         border: 1px solid var(--border);
-        border-radius: 8px;
+        border-radius: 12px;
         background: var(--surface);
       }
       .card h2 {
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 18px;
+        font-weight: 500;
         margin: 0;
       }
       .card p {
-        margin: 2px 0 0;
-        color: var(--text-secondary);
-        font-size: 12px;
+        margin: 6px 0 0;
       }
       .plot {
         position: relative;
         flex: 1;
         min-height: 0;
-        margin-top: 8px;
+        margin-top: 16px;
       }
       #chart {
         position: absolute;
@@ -133,14 +134,14 @@
   </head>
   <body>
     <header>
-      <h1>Pear Dashboard</h1>
-      <span id="v">v</span>
+      <h1>Pear <span>Dashboard</span></h1>
+      <span id="v" class="label">v</span>
       <button id="update-btn">Apply update</button>
     </header>
     <p id="status" role="status">Starting</p>
     <section class="card">
       <h2>DHT requests per 5 minutes</h2>
-      <p>All versions, platforms and processes. Last 2 hours, local time.</p>
+      <p class="label">All versions, platforms and processes / last 2 hours / local time</p>
       <div class="plot">
         <div id="chart"></div>
         <div id="empty">No totals in the last 2 hours</div>

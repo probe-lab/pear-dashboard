@@ -41,6 +41,10 @@ The code is small — read it for the wiring; below are only the non-obvious fac
   tag from `../node_modules/echarts/dist/echarts.min.js`, which sets
   `window.echarts`. The path also resolves in the packaged app (asar is off), but
   only while `echarts` is in `dependencies`: the packager drops `devDependencies`.
+  The fonts (Inter, Space Mono) load the same way, from the `@fontsource` packages.
+- The window follows the look of pears.com (colors and fonts are CSS variables in
+  `renderer/index.html`). It has one scheme, a dark one. The chart reads its colors
+  and fonts from those variables, and draws again when a font has loaded.
 - `metrics:state` carries what `lib/dht-requests.js` returns; `renderer/chart.js`
   reads the same point layout (`[start, responses, timeouts]`, start in UTC).
 - Pipe protocol = plain UTF-8 strings in FramedStream frames, matched by exact
