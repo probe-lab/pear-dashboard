@@ -53,7 +53,7 @@ function statusLine({ token, error, connected, newest }) {
   if (token === 'invalid') return 'The read token is not valid (' + error + ').'
 
   const parts = [connected ? 'Connected' : 'Not connected']
-  if (newest !== null) parts.push('newest total: ' + age(newest))
+  if (newest !== null) parts.push('newest total: ' + localTime(newest))
   else if (connected) parts.push('no data yet')
   if (error !== null) parts.push('error: ' + error)
   return parts.join(', ')
@@ -61,7 +61,7 @@ function statusLine({ token, error, connected, newest }) {
 
 // Start of the newest total, such as 2026-12-02T10:05 (UTC), in local time.
 // With the day if it is not from today.
-function age(newest) {
+function localTime(newest) {
   const start = new Date(newest + ':00Z')
   const today = start.toDateString() === new Date().toDateString()
   return start.toLocaleString(undefined, {
@@ -100,6 +100,7 @@ const offWorkerIpc = bridge.onWorkerIPC(workers.main, (data) => {
 
 const offWorkerExit = bridge.onWorkerExit(workers.main, (code) => {
   console.log('Worker exited with code', code)
+  metrics = null // or the next minute shows the last state again
   status.textContent = 'The worker stopped (code ' + code + '). Start the app again.'
   status.classList.remove('connected')
   offWorkerStdout()

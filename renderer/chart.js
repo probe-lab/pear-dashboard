@@ -17,23 +17,26 @@ const number = new Intl.NumberFormat()
 /**
  * @param {HTMLElement} el - Gets the chart.
  * @param {HTMLElement} empty - Shown while the range has no total.
- * @returns {{ render: (points: Array, now?: number) => void }} `points` as
+ * @returns {{ render: (points: Array) => void }} `points` as
  *   lib/dht-requests.js makes them: [start, responses, timeouts], with the
  *   start such as 2026-12-02T10:05 (UTC).
  */
 export function createChart(el, empty) {
   const chart = echarts.init(el)
-  let last = []
+  let last = null // nothing to draw before the first state
 
   new window.ResizeObserver(() => chart.resize()).observe(el)
 
   // The text in the chart is drawn, so it does not change by itself when a
   // font from the style sheet is there
-  document.fonts.addEventListener('loadingdone', () => render(last))
+  document.fonts.addEventListener('loadingdone', () => {
+    if (last !== null) render(last)
+  })
 
-  function render(points, now = Date.now()) {
+  function render(points) {
     last = points
 
+    const now = Date.now()
     const current = now - (now % BUCKET)
     const from = current - RANGE
     const totals = new Map(points.map((point) => [Date.parse(point[0] + ':00Z'), point]))
