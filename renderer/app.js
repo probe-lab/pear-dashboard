@@ -20,6 +20,7 @@ let state = {
   revision: 0,
   summary: {
     rows: 0,
+    pending: 0,
     newest: null,
     oldest: null,
     versions: [],
@@ -137,6 +138,7 @@ function showState() {
   if (summary.newest !== null) detail.push('Newest total ' + localStart(summary.newest))
   else if (connected) detail.push('No totals yet')
   if (summary.rows > 0) detail.push(count(summary.rows) + ' totals')
+  if (summary.pending > 0) detail.push(count(summary.pending) + ' only on this machine')
   setStatus(
     connected ? 'connected' : '',
     connected ? 'Connected' : 'Not connected',
