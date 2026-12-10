@@ -1,7 +1,9 @@
 // A time chart: one line per series, or stacked areas. A step without a
-// total is a gap in the line, not a zero. The step that is not over yet has a
-// hollow dot: its total can still grow.
+// total is a gap in the line, not a zero. A step that is not final has a
+// hollow dot: its total can still grow, while it runs and in the grace time
+// after it.
 import { axisTime, stepRange } from './format.js'
+import { grace } from './toolbar.js'
 
 const echarts = window.echarts
 
@@ -45,8 +47,11 @@ export function createChart(el) {
     const surface = color('--surface')
 
     const ticks = { color: color('--text-muted'), fontFamily: color('--font-mono'), fontSize: 11 }
-    // The collector writes a total 1 to 2 minutes after the end of its period
-    const open = (start) => start + step + 2 * MINUTE > to
+    // The collector writes a total 1 to 2 minutes after the end of its
+    // period, and counts it one more time 1 to 2 minutes after the grace time,
+    // with the samples that came late
+    const running = (start) => start + step + 2 * MINUTE > to
+    const open = (start) => start + step + grace(step) + 2 * MINUTE > to
     const many = opts.series.length > 0 && opts.series[0].data.length > DOTS
     const labels = !stack && opts.series.length <= LABELS
 
@@ -150,7 +155,7 @@ export function createChart(el) {
           backgroundColor: color('--raised'),
           borderColor: color('--grid'),
           textStyle: { color: color('--text-primary'), fontFamily: color('--font-sans') },
-          formatter: (params) => tooltip(params, { step, unit, open, color })
+          formatter: (params) => tooltip(params, { step, unit, open, running, color })
         },
         series
       },
@@ -175,12 +180,13 @@ function valueOf(item) {
 
 // The time first, then one row per line: a short stroke in its color, the
 // value, the name
-function tooltip(params, { step, unit, open, color }) {
+function tooltip(params, { step, unit, open, running, color }) {
   const box = document.createElement('div')
   const start = params[0].value[0]
 
   const head = document.createElement('div')
-  head.textContent = stepRange(start, step) + (open(start) ? ' (not over yet)' : '')
+  const state = running(start) ? ' (not over yet)' : open(start) ? ' (can still change)' : ''
+  head.textContent = stepRange(start, step) + state
   head.style.cssText = `color: ${color('--text-muted')}; font: 11px ${color('--font-mono')}; margin-bottom: 4px`
   box.append(head)
 

@@ -30,6 +30,15 @@ export function source(step) {
   return Math.max(...LENGTHS.filter((length) => step % length === 0))
 }
 
+/**
+ * The grace time of the totals of a step: after the end of a period, the
+ * time in which the collector still counts late samples in its total. The
+ * length of the period, and at least 1 hour.
+ */
+export function grace(step) {
+  return Math.max(source(step), HOUR)
+}
+
 const DEFAULT_RANGE = '6h'
 const AUTO_POINTS = 200 // the auto step is the shortest with at most this many points
 const MAX_POINTS = 2016 // as in lib/totals.js
