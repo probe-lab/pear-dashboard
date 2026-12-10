@@ -61,9 +61,10 @@ The code is small — read it for the wiring; below are only the non-obvious fac
   the pears.com green fails its lightness band, so it is only for controls.
 - The renderer is plain ES modules. `renderer/pages.js` lists the pages of the side
   bar; a dashboard is one data entry in `renderer/dashboards.js` (stat tiles, chart
-  panels, value functions over a total), drawn by `renderer/dashboard-view.js`. The
-  page and its settings (range, step, filters, browser path) are in the URL hash
-  (`renderer/router.js`), and the settings stay when the page changes.
+  panels with the text of their info button, value functions over a total), drawn
+  by `renderer/dashboard-view.js`. The page and its settings (range, step, filters,
+  browser path) are in the URL hash (`renderer/router.js`), and the settings stay
+  when the page changes.
 - The metrics logic of the worker is in `lib/metrics-state.js`, not in
   `workers/main.js`: that file is inlined from `hello-pear-worker`, and
   `npm run inline-worker` overwrites it. Only the wiring is there (the bootstrap

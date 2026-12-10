@@ -4,6 +4,7 @@
 import { createChart } from './chart.js'
 import { h } from './dom.js'
 import { UNITS, duration } from './format.js'
+import { infoButton } from './info.js'
 import { settings, toolbar } from './toolbar.js'
 
 const COLORS = 8 // --series-1 to --series-8; more series fold into "Other"
@@ -38,7 +39,12 @@ export function renderDashboard(dashboard, el, page) {
     const card = h(
       'section',
       { class: 'card panel' + (panel.wide ? ' wide' : '') },
-      h('h2', {}, panel.title),
+      h(
+        'div',
+        { class: 'panel-title' },
+        h('h2', {}, panel.title),
+        panel.info ? infoButton(panel.title, panel.info) : null
+      ),
       h('p', { class: 'label' }, subtitle(panel, current)),
       h('div', { class: 'plot' }, plot, empty)
     )

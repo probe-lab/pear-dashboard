@@ -9,14 +9,23 @@
 //   stats      tiles over the whole time range:
 //              { title, unit, hint, value(totals, ctx) } with `totals` the
 //              totals of the steps that have one, oldest first
-//   panels     charts: { title, subtitle, unit, stack, wide, series } with
-//              series [{ name, value(total, ctx) }], or one series per group:
-//              { by: 'version' | 'platform' | 'process', value(total, ctx) }
+//   panels     charts: { title, subtitle, info, unit, stack, wide, series }
+//              with series [{ name, value(total, ctx) }], or one series per
+//              group: { by: 'version' | 'platform' | 'process', value(total, ctx) }.
+//              `info` is the text of the info button next to the title, one
+//              string per paragraph.
 //
 // A total is a value of a row in the totals database, added up over the
 // groups (see lib/rollup.js). A step is one period of the collector. A step
 // that the collector did not write yet adds up the shorter totals in it. A
 // value function returns undefined if the total does not have the value.
+
+// Paragraphs that more than one info text has
+const LAG =
+  'The event loop lag is the time that a task waits after it is due, because the app is busy with other work. While the loop waits, the app does not answer peers.'
+const OTHER = 'If there are more than 8 groups, the smallest groups add up to one line, Other.'
+const SELECT_DHT = 'If you select a DHT node at the top, only that node counts.'
+const SELECT_SWARM = 'If you select a swarm at the top, only that swarm counts.'
 
 export const DASHBOARDS = [
   {
@@ -64,6 +73,10 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Installs',
+        info: [
+          'The installs that sent at least one sample in the step. An install is one copy of the app on one device, with metrics turned on.',
+          'The number goes down when installs close the app, or when their samples do not get to the collector.'
+        ],
         unit: 'count',
         wide: true,
         series: [{ name: 'Installs', value: (t) => t.installs }]
@@ -71,6 +84,10 @@ export const DASHBOARDS = [
       {
         title: 'DHT requests',
         subtitle: 'All DHT nodes of all installs',
+        info: [
+          'The requests that the DHT nodes of the installs sent to other DHT nodes, added up over all DHT nodes and all installs.',
+          'Responses are requests that got an answer. Timeouts are requests that got no answer in time. Many timeouts can mean bad network connections, or DHT nodes that went offline.'
+        ],
         unit: 'count',
         series: [
           { name: 'Responses', value: (t) => requests(t, '', 'responses') },
@@ -80,6 +97,11 @@ export const DASHBOARDS = [
       {
         title: 'Event loop lag p99',
         subtitle: 'The p99 of each install, over the installs',
+        info: [
+          LAG,
+          'Each sample has the p99 of the lag since the sample before it. An install counts with its largest p99 in the step.',
+          'Typical install is the median of these values over the installs. Worst installs is their p99: only 1 in 100 installs has a larger lag.'
+        ],
         unit: 'ms',
         series: [
           { name: 'Typical install', value: (t) => get(t, 'loopLag.p99.p50') },
@@ -124,6 +146,10 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Requests',
+        info: [
+          'The requests that the DHT nodes of the installs sent to other DHT nodes. Responses are requests that got an answer. Timeouts are requests that got no answer in time.',
+          SELECT_DHT
+        ],
         unit: 'count',
         series: [
           { name: 'Responses', value: (t, ctx) => requests(t, ctx.dht, 'responses') },
@@ -133,6 +159,10 @@ export const DASHBOARDS = [
       {
         title: 'Timeout rate',
         subtitle: 'Timeouts per request',
+        info: [
+          'Timeouts divided by all requests (responses and timeouts) in the step. At 0%, every request got an answer.',
+          'The rate does not change with the number of installs, so it is easier to compare over time than the counts.'
+        ],
         unit: 'percent',
         series: [
           {
@@ -147,7 +177,12 @@ export const DASHBOARDS = [
       },
       {
         title: 'Hole punches',
-        subtitle: 'By the NAT type of the other peer',
+        subtitle: 'By the NAT types of the two peers',
+        info: [
+          'How often the DHT nodes started a connection to a peer. These are attempts: the DHT does not count the hole punches that worked.',
+          'Consistent: both peers keep the same public port for each connection. Random: one of the peers uses a new public port for each connection, which makes a hole punch harder. Open: the other peer accepts direct connections, so no hole punch is necessary.',
+          SELECT_DHT
+        ],
         unit: 'count',
         stack: true,
         series: ['consistent', 'random', 'open'].map((type) => ({
@@ -158,6 +193,11 @@ export const DASHBOARDS = [
       {
         title: 'NAT types',
         subtitle: 'DHT nodes with each NAT type',
+        info: [
+          'The DHT nodes with each NAT type. Each install counts with its last sample in the step.',
+          'Open: not firewalled, other peers can connect directly. Consistent: firewalled, and keeps the same public port for each connection. Random: firewalled, and uses a new public port for each connection. Unknown: firewalled, and the node does not know its public address yet.',
+          SELECT_DHT
+        ],
         unit: 'count',
         stack: true,
         series: ['open', 'consistent', 'random', 'unknown'].map((type) => ({
@@ -168,6 +208,10 @@ export const DASHBOARDS = [
       {
         title: 'Firewalled',
         subtitle: 'Share of the DHT nodes that are firewalled',
+        info: [
+          'The share of the DHT nodes that are firewalled. Other peers cannot connect to a firewalled node directly, so a connection to it needs a hole punch or a relay. Each install counts with its last sample in the step.',
+          SELECT_DHT
+        ],
         unit: 'percent',
         wide: true,
         series: [
@@ -219,6 +263,10 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Client connections',
+        info: [
+          'The connections that the swarms of the installs opened to other peers, as the client. Attempted counts the tries, opened counts the connections that opened.',
+          SELECT_SWARM
+        ],
         unit: 'count',
         series: [
           { name: 'Attempted', value: (t, ctx) => connects(t, ctx.swarm, 'client.attempted') },
@@ -228,6 +276,11 @@ export const DASHBOARDS = [
       {
         title: 'Success rate',
         subtitle: 'Client connections opened per attempted',
+        info: [
+          'Opened divided by attempted client connections in the step. A low rate means that many connections failed, for example because a hole punch did not work.',
+          'A try and its connection can be in different steps, so with short steps the rate can be a little off.',
+          SELECT_SWARM
+        ],
         unit: 'percent',
         series: [
           {
@@ -243,6 +296,10 @@ export const DASHBOARDS = [
       {
         title: 'Server connections',
         subtitle: 'Connections that other peers opened to the installs',
+        info: [
+          'The connections that other peers opened to the installs, with the install as the server. There is no count of tries for these connections, so there is no success rate.',
+          SELECT_SWARM
+        ],
         unit: 'count',
         wide: true,
         series: [{ name: 'Opened', value: (t, ctx) => connects(t, ctx.swarm, 'server.opened') }]
@@ -272,6 +329,11 @@ export const DASHBOARDS = [
       {
         title: 'Event loop lag p50',
         subtitle: 'The p50 of each install, over the installs',
+        info: [
+          LAG,
+          'Each sample has the p50 of the lag since the sample before it. An install counts with the median of its p50 values in the step. The p50 shows the lag in normal use.',
+          'Typical install is the median of these values over the installs. Worst installs is their p99: only 1 in 100 installs has a larger lag.'
+        ],
         unit: 'ms',
         series: [
           { name: 'Typical install', value: (t) => get(t, 'loopLag.p50.p50') },
@@ -281,6 +343,11 @@ export const DASHBOARDS = [
       {
         title: 'Event loop lag p99',
         subtitle: 'The p99 of each install, over the installs',
+        info: [
+          LAG,
+          'Each sample has the p99 of the lag since the sample before it. An install counts with its largest p99 in the step. The p99 shows the long waits, which users can feel.',
+          'Typical install is the median of these values over the installs. Worst installs is their p99: only 1 in 100 installs has a larger lag.'
+        ],
         unit: 'ms',
         series: [
           { name: 'Typical install', value: (t) => get(t, 'loopLag.p99.p50') },
@@ -290,6 +357,11 @@ export const DASHBOARDS = [
       {
         title: 'Event loop lag p99 by platform',
         subtitle: 'The typical p99 of an install',
+        info: [
+          'The p99 of the event loop lag of a typical install, with one line for each platform, such as darwin, linux, win32, android or ios. It shows if the app is slower on some platforms.',
+          'Each install counts with its largest p99 in the step. A line is the median of these values over the installs of the platform.',
+          OTHER
+        ],
         unit: 'ms',
         wide: true,
         by: 'platform',
@@ -323,6 +395,11 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Installs by version',
+        info: [
+          'The installs that sent samples, with one area for each version of the app. After a release, the new version grows and the old versions get smaller.',
+          'An install that updates in a step counts in both versions, so the areas can add up to more than all installs.',
+          OTHER
+        ],
         unit: 'count',
         stack: true,
         wide: true,
@@ -331,6 +408,10 @@ export const DASHBOARDS = [
       },
       {
         title: 'Installs by platform',
+        info: [
+          'The installs that sent samples, with one area for each platform, such as darwin, linux, win32, android or ios.',
+          OTHER
+        ],
         unit: 'count',
         stack: true,
         by: 'platform',
@@ -338,6 +419,10 @@ export const DASHBOARDS = [
       },
       {
         title: 'Installs by process',
+        info: [
+          'The installs that sent samples, with one area for each process of the app that sends metrics, such as worker.',
+          OTHER
+        ],
         unit: 'count',
         stack: true,
         by: 'process',

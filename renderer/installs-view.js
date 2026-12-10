@@ -6,16 +6,22 @@ import { json } from './browser-view.js'
 import { createChart } from './chart.js'
 import { h } from './dom.js'
 import { UNITS, count, localTime } from './format.js'
+import { infoButton } from './info.js'
 
 const HOUR = 60 * 60_000
 const RANGES = { '1h': HOUR, '6h': 6 * HOUR, '24h': 24 * HOUR, '7d': 7 * 24 * HOUR }
 const DEFAULT_RANGE = '6h'
 
-// The charts of one install: per series its name in the history and its label
+// The charts of one install: per series its name in the history and its
+// label. `info` is the text of the info button, one string per paragraph.
 const PANELS = [
   {
     title: 'Event loop lag',
     subtitle: 'Median p50 and largest p99 of the samples',
+    info: [
+      'The event loop lag of this install. The lag is the time that a task waits after it is due, because the app is busy with other work. While the loop waits, the app does not answer peers.',
+      'Each sample has the p50 and the p99 of the lag since the sample before it. p50 is the median of the p50 values of the samples in the step. p99 is the largest p99 of the samples in the step.'
+    ],
     unit: 'ms',
     series: [
       ['p50', 'p50'],
@@ -25,6 +31,11 @@ const PANELS = [
   {
     title: 'DHT requests',
     subtitle: 'Responses and timeouts, all DHT nodes',
+    info: [
+      'The requests that the DHT nodes of this install sent to other DHT nodes, added up over all its DHT nodes.',
+      'Responses are requests that got an answer. Timeouts are requests that got no answer in time.',
+      'A step that has no value had no samples, or a counter of the install went down, such as after a restart.'
+    ],
     unit: 'count',
     series: [
       ['responses', 'Responses'],
@@ -34,6 +45,11 @@ const PANELS = [
   {
     title: 'Connections',
     subtitle: 'Attempted as client and opened, all swarms',
+    info: [
+      'The connections of this install to other peers, added up over all its swarms.',
+      'Attempted counts the connections that the install tried to open as the client. Opened counts the connections that opened: those that the install opened as the client, and those that other peers opened to it.',
+      'Opened can be more than attempted, because it also counts the connections from other peers.'
+    ],
     unit: 'count',
     series: [
       ['attempted', 'Attempted'],
@@ -265,7 +281,12 @@ export function renderInstalls(el, page) {
       const card = h(
         'div',
         { class: 'install-panel' },
-        h('h3', {}, panel.title),
+        h(
+          'div',
+          { class: 'panel-title' },
+          h('h3', {}, panel.title),
+          infoButton(panel.title, panel.info)
+        ),
         h('p', { class: 'label' }, panel.subtitle),
         h('div', { class: 'plot' }, plot, empty)
       )

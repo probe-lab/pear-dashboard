@@ -377,6 +377,70 @@ input:focus {
   margin: 6px 0 0;
 }
 
+/* The title of a chart and its info button, with the dialog that it opens */
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-button {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.info-button:hover,
+.info-button:focus-visible {
+  background: var(--hover);
+  color: var(--text-primary);
+}
+
+.info-button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.info-dialog {
+  width: min(520px, calc(100vw - 48px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.info-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.info-content {
+  padding: 22px 24px 18px;
+}
+
+.info-content h2 {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.info-body p {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.info-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
 .plot {
   position: relative;
   height: 260px;
