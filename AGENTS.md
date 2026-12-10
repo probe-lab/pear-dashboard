@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Pear Dashboard: an Electron app that shows the totals of a `pear-metrics-collector`
-(read with a read token, one chart so far). It is built on Holepunch's
+(read with a read token): dashboards and a read-only database browser. It is built on Holepunch's
 `hello-pear-electron` template for Electron apps with **peer-to-peer OTA updates**
 (no update server), and the update plumbing is still the template's. Stack:
 Electron ^40 + Forge ^7.11 (CommonJS), `pear-runtime` (worker body inlined from the
@@ -45,8 +45,13 @@ well-formed key committed.
 - Specifier `'/workers/main.js'`: renderer ↔ IPC channel names
 - Pipe strings `updating`/`updated`/`pear:applyUpdate`/`pear:updateApplied`; FramedStream on both ends
 - Pipe strings with a payload after one space: `metrics:read <token>` (main → worker,
-  once at spawn), `metrics:state <json>` (worker → window); `metrics:get` asks the
-  worker to send the state again
+  once at spawn), `metrics:state <json>` (worker → window), `metrics:query <json>`
+  (window → worker) and `metrics:answer <json>` (worker → window, same `id`);
+  `metrics:get` asks the worker to send the state again
+- Query types and their arguments: `MetricsState.query()` in `lib/metrics-state.js`
+  ↔ `page.query()` calls in `renderer/` (no shared schema, nothing checks it)
+- Steps of a series: `STEPS` and `MAX_POINTS` in `lib/totals.js` ↔ the same in
+  `renderer/toolbar.js` (a step the worker does not know is an error in each chart)
 - `package.json#metrics.readToken` stays empty in git; `--read` wins over it
 - Node builtins used under `workers/` ↔ `package.json#imports`: Bare has no `events`,
   so in-project worker code needs a `{"bare": "bare-events", "default": "events"}`
