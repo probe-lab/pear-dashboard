@@ -1,113 +1,217 @@
-import { createChart } from './chart.js'
+// The window: a side bar with the pages and the connection, and the page
+// that the URL names. See pages.js for how pages are added.
+import { h } from './dom.js'
+import { count, localStart } from './format.js'
+import { ICONS, PAGES, SECTIONS } from './pages.js'
+import * as router from './router.js'
+import { connect } from './worker.js'
 
 const bridge = window.bridge
-const decoder = new TextDecoder('utf-8')
-
 const MINUTE = 60_000
+const SVG = 'http://www.w3.org/2000/svg'
 
-document.getElementById('v').innerText += bridge.pkg().version
-
-function showUpdateReady() {
-  document.getElementById('v').innerText = 'Update ready!'
-  const btn = document.getElementById('update-btn')
-  btn.style.display = 'inline-block'
-  btn.onclick = async () => {
-    btn.disabled = true
-    btn.innerText = 'Updating...'
-    try {
-      await bridge.applyUpdate()
-      await bridge.appAfterUpdate()
-    } catch (err) {
-      document.getElementById('v').innerText = 'Update failed: ' + err.message
-      btn.style.display = 'none'
-    }
+// What the worker last sent with `metrics:state`, see lib/metrics-state.js
+let state = {
+  token: null, // not known before the first state
+  error: null,
+  connected: false,
+  revision: 0,
+  summary: {
+    rows: 0,
+    newest: null,
+    oldest: null,
+    versions: [],
+    platforms: [],
+    processes: [],
+    dht: [],
+    swarms: []
   }
 }
+let stopped = null // the exit code of the worker
 
-function onWorkerUpdaterEvent(name) {
+const main = document.getElementById('page')
+const banner = document.getElementById('banner')
+const status = document.getElementById('status')
+const statusDetail = document.getElementById('status-detail')
+const version = document.getElementById('v')
+
+version.textContent = 'v' + bridge.pkg().version
+
+// The side bar
+const links = new Map()
+document.getElementById('nav').replaceChildren(
+  ...SECTIONS.map(({ title, pages }) =>
+    h(
+      'div',
+      { class: 'nav-section' },
+      h('div', { class: 'label nav-title' }, title),
+      pages.map((page) => {
+        const link = h(
+          'a',
+          { class: 'nav-link', href: router.href(page.id) },
+          icon(page.icon),
+          page.title
+        )
+        // Keep the settings of the URL, such as the time range
+        link.addEventListener('click', (event) => {
+          event.preventDefault()
+          router.go(page.id, { path: undefined, row: undefined })
+        })
+        links.set(page.id, link)
+        return link
+      })
+    )
+  )
+)
+
+// The page that shows
+let shown = null // { id, view }
+
+function route({ page: id, params }) {
+  if (!PAGES.has(id)) return router.go('overview')
+
+  for (const [linkId, link] of links) link.classList.toggle('active', linkId === id)
+
+  if (shown !== null && shown.id === id && shown.view.update) {
+    shown.params = params
+    return shown.view.update(params)
+  }
+  render(id, params)
+}
+
+function render(id, params) {
+  if (shown !== null) shown.view.destroy()
+  const el = h('div', { class: 'page' })
+  main.replaceChildren(el)
+
+  const page = {
+    params,
+    state: () => state,
+    query: (request) => worker.query(request),
+    set: router.set,
+    error: (message) => showBanner('error', message)
+  }
+  shown = { id, params, view: PAGES.get(id).render(el, page) }
+  document.title = PAGES.get(id).title + ' · Pear Dashboard'
+}
+
+function icon(name) {
+  const svg = document.createElementNS(SVG, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.setAttribute('class', 'icon')
+  const path = document.createElementNS(SVG, 'path')
+  path.setAttribute('d', ICONS[name] || ICONS.chart)
+  svg.append(path)
+  return svg
+}
+
+// The connection, in the side bar, and the problems above the page
+function showState() {
+  const { token, error, connected, summary } = state
+
+  if (stopped !== null) {
+    setStatus('stopped', 'Worker stopped', 'Code ' + stopped)
+    return showBanner('error', 'The worker stopped (code ' + stopped + '). Start the app again.')
+  }
+  if (token === null) {
+    setStatus('', 'Starting', '')
+    return showBanner(null)
+  }
+  if (token === 'none') {
+    setStatus('', 'No read token', '')
+    return showBanner(
+      'info',
+      'No read token. Start with --read <token>, or set metrics.readToken in package.json.'
+    )
+  }
+  if (token === 'invalid') {
+    setStatus('stopped', 'Read token not valid', '')
+    return showBanner('error', 'The read token is not valid (' + error + ').')
+  }
+
+  const detail = []
+  if (summary.newest !== null) detail.push('Newest total ' + localStart(summary.newest))
+  else if (connected) detail.push('No totals yet')
+  if (summary.rows > 0) detail.push(count(summary.rows) + ' totals')
+  setStatus(
+    connected ? 'connected' : '',
+    connected ? 'Connected' : 'Not connected',
+    detail.join(' · ')
+  )
+  showBanner(error === null ? null : 'error', error === null ? '' : 'Error: ' + error)
+}
+
+function setStatus(kind, text, detail) {
+  status.className = 'status ' + kind
+  status.textContent = text
+  statusDetail.textContent = detail
+}
+
+function showBanner(kind, text = '') {
+  banner.hidden = kind === null
+  banner.className = 'banner ' + (kind || '')
+  banner.textContent = text
+}
+
+// The lists of the summary fill the selectors of a page, so a page with
+// new ones renders again
+function lists(summary) {
+  const { versions, platforms, processes, dht, swarms } = summary
+  return JSON.stringify([versions, platforms, processes, dht, swarms])
+}
+
+const worker = connect(bridge, '/workers/main.js', {
+  onstate(next) {
+    const before = state
+    state = next
+    showState()
+    if (shown === null || next.revision === before.revision) return
+
+    // A page without update() builds its selectors once
+    const relist = lists(next.summary) !== lists(before.summary) && !shown.view.update
+    if (relist) render(shown.id, shown.params)
+    else shown.view.refresh()
+  },
+  onother: onUpdaterEvent,
+  onexit(code) {
+    console.log('Worker exited with code', code)
+    stopped = code
+    showState()
+  }
+})
+
+// The time range of a dashboard ends now, also when no new total comes
+setInterval(() => {
+  if (shown !== null && stopped === null && shown.view.tick) shown.view.tick()
+}, MINUTE)
+
+router.onchange(route)
+route(router.current())
+showState()
+
+// Updates of the app, as in the template
+function onUpdaterEvent(name) {
   if (name === 'updating') {
-    document.getElementById('v').innerText = 'UPDATING...'
+    version.textContent = 'Updating…'
     return
   }
   if (name === 'updated') showUpdateReady()
 }
 
-// What the worker last sent with `metrics:state`, see workers/main.js
-let metrics = null
-
-const status = document.getElementById('status')
-const chart = createChart(document.getElementById('chart'), document.getElementById('empty'))
-
-function showMetrics() {
-  if (metrics === null) return
-
-  status.textContent = statusLine(metrics)
-  status.classList.toggle('connected', metrics.connected)
-  chart.render(metrics.points)
-}
-
-function statusLine({ token, error, connected, newest }) {
-  if (token === 'none') {
-    return 'No read token. Start with --read <token>, or set metrics.readToken in package.json.'
+function showUpdateReady() {
+  version.textContent = 'Update ready'
+  const btn = document.getElementById('update-btn')
+  btn.hidden = false
+  btn.onclick = async () => {
+    btn.disabled = true
+    btn.textContent = 'Updating…'
+    try {
+      await bridge.applyUpdate()
+      await bridge.appAfterUpdate()
+    } catch (err) {
+      version.textContent = 'Update failed: ' + err.message
+      btn.hidden = true
+    }
   }
-  if (token === 'invalid') return 'The read token is not valid (' + error + ').'
-
-  const parts = [connected ? 'Connected' : 'Not connected']
-  if (newest !== null) parts.push('newest total: ' + localTime(newest))
-  else if (connected) parts.push('no data yet')
-  if (error !== null) parts.push('error: ' + error)
-  return parts.join(', ')
 }
-
-// Start of the newest total, such as 2026-12-02T10:05 (UTC), in local time.
-// With the day if it is not from today.
-function localTime(newest) {
-  const start = new Date(newest + ':00Z')
-  const today = start.toDateString() === new Date().toDateString()
-  return start.toLocaleString(undefined, {
-    dateStyle: today ? undefined : 'medium',
-    timeStyle: 'short'
-  })
-}
-
-// The 2 hours of the chart end now, also when no new total comes
-setInterval(showMetrics, MINUTE)
-
-const workers = {
-  main: '/workers/main.js'
-}
-
-const offWorkerStdout = bridge.onWorkerStdout(workers.main, (data) => {
-  console.log('worker stdout', '[', workers.main, ']:', decoder.decode(data))
-})
-
-const offWorkerStderr = bridge.onWorkerStderr(workers.main, (data) => {
-  console.error('worker stderr', '[', workers.main, ']:', decoder.decode(data))
-})
-
-const offWorkerIpc = bridge.onWorkerIPC(workers.main, (data) => {
-  const message = decoder.decode(data)
-  console.log('worker ipc', '[', workers.main, ']:', message)
-
-  if (message.startsWith('metrics:state ')) {
-    metrics = JSON.parse(message.slice('metrics:state '.length))
-    showMetrics()
-    return
-  }
-
-  onWorkerUpdaterEvent(message)
-})
-
-const offWorkerExit = bridge.onWorkerExit(workers.main, (code) => {
-  console.log('Worker exited with code', code)
-  metrics = null // or the next minute shows the last state again
-  status.textContent = 'The worker stopped (code ' + code + '). Start the app again.'
-  status.classList.remove('connected')
-  offWorkerStdout()
-  offWorkerStderr()
-  offWorkerIpc()
-  offWorkerExit()
-})
-
-// A worker that already runs sent its state before this window opened
-bridge.startWorker(workers.main).then(() => bridge.writeWorkerIPC(workers.main, 'metrics:get'))
