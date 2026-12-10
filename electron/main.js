@@ -145,8 +145,11 @@ function getWorker(specifier) {
 
 async function createWindow() {
   const win = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1280,
+    height: 860,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: '#050a06',
     webPreferences: {
       preload: path.join(__dirname, '..', 'electron', 'preload.js'),
       sandbox: true,
