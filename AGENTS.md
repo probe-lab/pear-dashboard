@@ -1,11 +1,13 @@
 # AGENTS.md
 
-Pear Dashboard: an Electron app that shows the totals of a `pear-metrics-collector`
-(read with a read token): dashboards and a read-only database browser. It is built on Holepunch's
+Pear Dashboard: an Electron app that shows the metrics of one Pear app. It opens the
+`Collector` class of `pear-metrics-collector` in one of two modes: read-only (read
+token), or as one more collector of the app (`collector.json`). Pages: dashboards, the
+installs (collect mode only), a read-only database browser, and the setup. It is built on Holepunch's
 `hello-pear-electron` template for Electron apps with **peer-to-peer OTA updates**
 (no update server), and the update plumbing is still the template's. Stack:
 Electron ^40 + Forge ^7.11 (CommonJS), `pear-runtime` (worker body inlined from the
-`hello-pear-worker` package, plus `lib/metrics-state.js`), ECharts in the window
+`hello-pear-worker` package, plus `lib/metrics-state.js` and `lib/installs.js`), ECharts in the window
 (no bundler), prettier + lunte.
 [README](README.md) = how to run it, then the template's deployment manual
 (stage → provision → multisig).
@@ -22,7 +24,8 @@ npm only — pnpm breaks `forge.config.js` (undeclared hoisted `pear-link`).
 npm start                            # dev, updates OFF
 npm start -- --updates               # dev + update download (apply can't work in dev)
 npm start -- --storage <dir>         # second instance / custom storage
-npm start -- --read <token>          # read token of a collector (or package.json#metrics.readToken)
+npm start -- --read <token>          # read-only, skips the Setup page (or package.json#metrics.readToken)
+npm start -- --collector <file>      # collect with this collector.json, skips the Setup page
 npm start -- --bootstrap <nodes>     # DHT bootstrap nodes of a test network, host:port,host:port
 npm run lint                         # prettier --check . && lunte  (= CI)
 npm run format                       # prettier --write . && lunte --fix
@@ -44,15 +47,28 @@ well-formed key committed.
 - Seven-arg spawn argv order: `getWorker()` in `electron/main.js` ↔ the worker's positional reads
 - Specifier `'/workers/main.js'`: renderer ↔ IPC channel names
 - Pipe strings `updating`/`updated`/`pear:applyUpdate`/`pear:updateApplied`; FramedStream on both ends
-- Pipe strings with a payload after one space: `metrics:read <token>` (main → worker,
-  once at spawn), `metrics:state <json>` (worker → window), `metrics:query <json>`
-  (window → worker) and `metrics:answer <json>` (worker → window, same `id`);
-  `metrics:get` asks the worker to send the state again
+- Pipe strings with a payload after one space: `metrics:setup <json>` (main → worker,
+  at spawn and from the Setup page; `null` is no setup), `metrics:check <json>` and
+  `metrics:checked <json>` (main ↔ worker, same `id`), `metrics:state <json>`
+  (worker → window), `metrics:query <json>` (window → worker) and
+  `metrics:answer <json>` (worker → window, same `id`); `metrics:get` asks the worker
+  to send the state again
+- The setup object (`{ mode: 'read', readToken }` or `{ mode: 'collect', collector }`):
+  written by `electron/main.js` (flags, `setup.json`, the Setup page) ↔ read by
+  `MetricsState.check()` and `_open()` in `lib/metrics-state.js`
+- IPC channels `setup:get`, `setup:check`, `setup:pick`, `setup:apply`:
+  `electron/main.js` ↔ `electron/preload.js` ↔ `renderer/setup-view.js`
+- A query names an install with `install`, never `id`: `renderer/worker.js` puts the id
+  of the query in `id`
 - Query types and their arguments: `MetricsState.query()` in `lib/metrics-state.js`
   ↔ `page.query()` calls in `renderer/` (no shared schema, nothing checks it)
 - Steps of a series: `STEPS` and `MAX_POINTS` in `lib/totals.js` ↔ the same in
   `renderer/toolbar.js` (a step the worker does not know is an error in each chart)
-- `package.json#metrics.readToken` stays empty in git; `--read` wins over it
+- `package.json#metrics.readToken` stays empty in git. Order of the setup: a flag
+  (`--collector`, then `--read`), then `setup.json` in the storage directory, then
+  this field
+- A `collector.json` and a saved read token stay in the main process and the worker.
+  Nothing sends them to the window: not the state, not an answer, not `setup:get`
 - Node builtins used under `workers/` ↔ `package.json#imports`: Bare has no `events`,
   so in-project worker code needs a `{"bare": "bare-events", "default": "events"}`
   entry (hypercore and hyperswarm ship the same map). Dev silently resolves a hoisted
