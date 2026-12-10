@@ -331,8 +331,8 @@ function facts(path, { count }) {
   )
 }
 
-// A value as indented JSON, with keys, strings and numbers in their own color
-function json(value) {
+/** A value as indented JSON, with keys, strings and numbers in their own color. */
+export function json(value) {
   const pre = h('pre', { class: 'json' })
   write(pre, value, 0)
   return pre

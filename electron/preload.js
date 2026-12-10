@@ -9,6 +9,13 @@ contextBridge.exposeInMainWorld('bridge', {
   pkg() {
     return ipcRenderer.sendSync('pkg')
   },
+  // The setup of the metrics, see electron/main.js
+  setup: {
+    get: () => ipcRenderer.invoke('setup:get'),
+    check: (readToken) => ipcRenderer.invoke('setup:check', readToken),
+    pick: () => ipcRenderer.invoke('setup:pick'),
+    apply: (setup) => ipcRenderer.invoke('setup:apply', setup)
+  },
   applyUpdate: () => ipcRenderer.invoke('pear:applyUpdate'),
   appAfterUpdate: () => ipcRenderer.invoke('app:afterUpdate'),
   startWorker: (specifier) => ipcRenderer.invoke('pear:startWorker', specifier),

@@ -29,7 +29,9 @@ const bootstrap = argv(6) ? argv(6).split(',') : undefined
 
 const pipe = new FramedStream(Bare.IPC)
 const store = new Corestore(path.join(updaterConfig.dir, 'pear-runtime', 'corestore'))
-const swarm = new Hyperswarm({ bootstrap })
+// No limit on peers: in collect mode the connections from installs count too,
+// and at the limit the swarm does not connect to another collector again
+const swarm = new Hyperswarm({ bootstrap, maxPeers: Infinity })
 const pear = new PearRuntime({ ...updaterConfig, swarm, store })
 
 pear.updater.on('error', (err) => pipe.write('updater-error ' + err.message))
@@ -52,10 +54,14 @@ pear.updater.on('updating', () => pipe.write('updating'))
 pear.updater.on('updated', () => pipe.write('updated'))
 pear.on('minver-required', () => pipe.write('minver-required')) // for mobile store update notification
 
-// The token comes over the pipe, not as an argument: arguments show in the
+// Not in the store of the updater: with updates on, that one is replicated
+// with each connection of the swarm
+const metricsStore = new Corestore(path.join(updaterConfig.dir, 'app-storage'))
+
+// The setup comes over the pipe, not as an argument: arguments show in the
 // process list of the machine
-const metrics = new MetricsState(store.namespace('reader'), {
-  dht: swarm.dht,
+const metrics = new MetricsState(metricsStore, {
+  swarm,
   onchange: (state) => {
     if (!pipe.destroyed) pipe.write('metrics:state ' + JSON.stringify(state))
   },
@@ -69,14 +75,17 @@ goodbye(async () => {
   await swarm.destroy()
   await pear.close()
   await store.close()
+  await metricsStore.close()
 })
 
-const READ = 'metrics:read ' // then the read token, or nothing
-const QUERY = 'metrics:query ' // then the query as JSON, see lib/metrics-state.js
+const SETUP = 'metrics:setup ' // then the setup as JSON, or null, see lib/metrics-state.js
+const CHECK = 'metrics:check ' // then { id, setup } as JSON
+const QUERY = 'metrics:query ' // then the query as JSON
 
 pipe.on('data', async (data) => {
   const message = data.toString()
-  if (message.startsWith(READ)) return metrics.open(message.slice(READ.length))
+  if (message.startsWith(SETUP)) return metrics.setup(message.slice(SETUP.length))
+  if (message.startsWith(CHECK)) return pipe.write('metrics:checked ' + check(message))
   if (message === 'metrics:get') return metrics.send()
   if (message.startsWith(QUERY)) return metrics.query(message.slice(QUERY.length))
   if (message !== 'pear:applyUpdate') {
@@ -92,5 +101,16 @@ pipe.on('data', async (data) => {
     pipe.write('pear:updateFailed ' + err.message)
   }
 })
+
+// The answer to a check of a setup, as JSON: { id, result }, with the result
+// of MetricsState.check()
+function check(message) {
+  try {
+    const { id, setup } = JSON.parse(message.slice(CHECK.length))
+    return JSON.stringify({ id, result: MetricsState.check(setup) })
+  } catch (err) {
+    return JSON.stringify({ id: null, result: { ok: false, mode: null, error: err.message } })
+  }
+}
 
 pipe.write('Hello from worker')

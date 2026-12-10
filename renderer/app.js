@@ -12,9 +12,11 @@ const SVG = 'http://www.w3.org/2000/svg'
 
 // What the worker last sent with `metrics:state`, see lib/metrics-state.js
 let state = {
-  token: null, // not known before the first state
+  setup: null, // not known before the first state
+  mode: null,
   error: null,
   connected: false,
+  writable: false,
   revision: 0,
   summary: {
     rows: 0,
@@ -55,7 +57,7 @@ document.getElementById('nav').replaceChildren(
         // Keep the settings of the URL, such as the time range
         link.addEventListener('click', (event) => {
           event.preventDefault()
-          router.go(page.id, { path: undefined, row: undefined })
+          router.go(page.id, { path: undefined, row: undefined, install: undefined })
         })
         links.set(page.id, link)
         return link
@@ -89,6 +91,8 @@ function render(id, params) {
     state: () => state,
     query: (request) => worker.query(request),
     set: router.set,
+    go: router.go,
+    setup: bridge.setup,
     error: (message) => showBanner('error', message)
   }
   shown = { id, params, view: PAGES.get(id).render(el, page) }
@@ -108,29 +112,28 @@ function icon(name) {
 
 // The connection, in the side bar, and the problems above the page
 function showState() {
-  const { token, error, connected, summary } = state
+  const { setup, mode, error, connected, writable, summary } = state
 
   if (stopped !== null) {
     setStatus('stopped', 'Worker stopped', 'Code ' + stopped)
     return showBanner('error', 'The worker stopped (code ' + stopped + '). Start the app again.')
   }
-  if (token === null) {
+  if (setup === null) {
     setStatus('', 'Starting', '')
     return showBanner(null)
   }
-  if (token === 'none') {
-    setStatus('', 'No read token', '')
-    return showBanner(
-      'info',
-      'No read token. Start with --read <token>, or set metrics.readToken in package.json.'
-    )
+  if (setup === 'none') {
+    setStatus('', 'No setup', '')
+    return showBanner('info', 'The dashboard has no setup yet. Give it one on the Setup page.')
   }
-  if (token === 'invalid') {
-    setStatus('stopped', 'Read token not valid', '')
-    return showBanner('error', 'The read token is not valid (' + error + ').')
+  if (setup === 'invalid') {
+    setStatus('stopped', 'Setup not valid', '')
+    return showBanner('error', 'The setup is not valid (' + error + '). See the Setup page.')
   }
 
   const detail = []
+  if (mode === 'read') detail.push('Read only')
+  else detail.push(writable ? 'Collecting' : 'Collecting, not a writer yet')
   if (summary.newest !== null) detail.push('Newest total ' + localStart(summary.newest))
   else if (connected) detail.push('No totals yet')
   if (summary.rows > 0) detail.push(count(summary.rows) + ' totals')
@@ -166,7 +169,15 @@ const worker = connect(bridge, '/workers/main.js', {
     const before = state
     state = next
     showState()
+
+    // Without a valid setup there is nothing to show but the setup page
+    const missing = next.setup === 'none' || next.setup === 'invalid'
+    if (missing && next.setup !== before.setup) router.go('setup')
+
     if (shown === null || next.revision === before.revision) return
+
+    // A page can show something else in each mode
+    if (next.mode !== before.mode) return render(shown.id, shown.params)
 
     // A page without update() builds its selectors once
     const relist = lists(next.summary) !== lists(before.summary) && !shown.view.update

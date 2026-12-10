@@ -7,6 +7,8 @@
 import { renderBrowser } from './browser-view.js'
 import { renderDashboard } from './dashboard-view.js'
 import { DASHBOARDS } from './dashboards.js'
+import { renderInstalls } from './installs-view.js'
+import { renderSetup } from './setup-view.js'
 
 const DASHBOARD_ICONS = {
   overview: 'grid',
@@ -28,7 +30,14 @@ export const SECTIONS = [
   },
   {
     title: 'Data',
-    pages: [{ id: 'database', title: 'Database', icon: 'database', render: renderBrowser }]
+    pages: [
+      { id: 'installs', title: 'Installs', icon: 'monitor', render: renderInstalls },
+      { id: 'database', title: 'Database', icon: 'database', render: renderBrowser }
+    ]
+  },
+  {
+    title: 'Settings',
+    pages: [{ id: 'setup', title: 'Setup', icon: 'sliders', render: renderSetup }]
   }
 ]
 
@@ -44,5 +53,7 @@ export const ICONS = {
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   chart: 'M4 20V4M4 20h16M8 16l4-5 3 3 5-6',
   database:
-    'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'
+    'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  monitor: 'M4 5h16v11H4zM9 20h6M12 16v4',
+  sliders: 'M4 7h16M4 17h16M15 4v6M9 14v6'
 }
