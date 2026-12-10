@@ -58,6 +58,9 @@ const metrics = new MetricsState(store.namespace('reader'), {
   dht: swarm.dht,
   onchange: (state) => {
     if (!pipe.destroyed) pipe.write('metrics:state ' + JSON.stringify(state))
+  },
+  onanswer: (answer) => {
+    if (!pipe.destroyed) pipe.write('metrics:answer ' + JSON.stringify(answer))
   }
 })
 
@@ -69,11 +72,13 @@ goodbye(async () => {
 })
 
 const READ = 'metrics:read ' // then the read token, or nothing
+const QUERY = 'metrics:query ' // then the query as JSON, see lib/metrics-state.js
 
 pipe.on('data', async (data) => {
   const message = data.toString()
   if (message.startsWith(READ)) return metrics.open(message.slice(READ.length))
   if (message === 'metrics:get') return metrics.send()
+  if (message.startsWith(QUERY)) return metrics.query(message.slice(QUERY.length))
   if (message !== 'pear:applyUpdate') {
     pipe.write('unknown-message ' + message)
     return

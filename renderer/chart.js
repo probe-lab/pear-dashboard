@@ -1,99 +1,111 @@
-// The chart "DHT requests per 5 minutes": two lines over the last 2 hours.
-// 5 minutes without a total are a gap in the line, not a zero.
+// A time chart: one line per series, or stacked areas. A step without a
+// total is a gap in the line, not a zero. The step that is not over yet has a
+// hollow dot: its total can still grow.
+import { axisTime, stepRange } from './format.js'
+
 const echarts = window.echarts
 
 const MINUTE = 60_000
-const BUCKET = 5 * MINUTE
-const RANGE = 2 * 60 * MINUTE
-
-const SERIES = [
-  { name: 'Responses', index: 1, color: '--series-1' },
-  { name: 'Timeouts', index: 2, color: '--series-2' }
-]
-
-const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
-const number = new Intl.NumberFormat()
+const DOTS = 200 // more points than this have no dot each
+const LABELS = 4 // more series than this have no label at their end
 
 /**
  * @param {HTMLElement} el - Gets the chart.
- * @param {HTMLElement} empty - Shown while the range has no total.
- * @returns {{ render: (points: Array) => void }} `points` as
- *   lib/dht-requests.js makes them: [start, responses, timeouts], with the
- *   start such as 2026-12-02T10:05 (UTC).
+ * @returns {{ render: (opts: object) => number, dispose: () => void }}
+ *   render() draws and returns the number of values that it shows.
  */
-export function createChart(el, empty) {
+export function createChart(el) {
   const chart = echarts.init(el)
-  let last = null // nothing to draw before the first state
+  let last = null // nothing to draw before the first render
 
-  new window.ResizeObserver(() => chart.resize()).observe(el)
+  const observer = new window.ResizeObserver(() => chart.resize())
+  observer.observe(el)
 
   // The text in the chart is drawn, so it does not change by itself when a
   // font from the style sheet is there
-  document.fonts.addEventListener('loadingdone', () => {
-    if (last !== null) render(last)
-  })
+  const redraw = () => last !== null && render(last)
+  document.fonts.addEventListener('loadingdone', redraw)
 
-  function render(points) {
-    last = points
+  /**
+   * @param {object} opts
+   * @param {number} opts.from - Start of the first step, in ms.
+   * @param {number} opts.to - Now, in ms.
+   * @param {number} opts.step - In ms.
+   * @param {Array} opts.series - { name, color, data }, with data as
+   *   [start, value or null] per step.
+   * @param {object} opts.unit - From UNITS in format.js.
+   * @param {boolean} [opts.stack] - Stacked areas, for parts of a whole.
+   */
+  function render(opts) {
+    last = opts
 
-    const now = Date.now()
-    const current = now - (now % BUCKET)
-    const from = current - RANGE
-    const totals = new Map(points.map((point) => [Date.parse(point[0] + ':00Z'), point]))
+    const { from, to, step, unit, stack = false } = opts
     const css = window.getComputedStyle(document.documentElement)
     const color = (name) => css.getPropertyValue(name).trim()
+    const surface = color('--surface')
 
-    const ticks = {
-      color: color('--text-muted'),
-      fontFamily: color('--font-mono'),
-      fontSize: 11
-    }
+    const ticks = { color: color('--text-muted'), fontFamily: color('--font-mono'), fontSize: 11 }
+    // The collector writes a total 1 to 2 minutes after the end of its 5 minutes
+    const open = (start) => start + step + 2 * MINUTE > to
+    const many = opts.series.length > 0 && opts.series[0].data.length > DOTS
+    const labels = !stack && opts.series.length <= LABELS
 
     let shown = 0
-    const series = SERIES.map(({ name, index, color: seriesColor }) => {
-      const data = []
-      for (let start = from; start <= current; start += BUCKET) {
-        const point = totals.get(start)
-        data.push([start, point ? point[index] : null])
-      }
+    const series = opts.series.map(({ name, color: stroke, data }) => {
+      data = data.map(([start, value]) => {
+        if (value === null || !open(start)) return [start, value]
+        return {
+          value: [start, value],
+          symbol: 'emptyCircle',
+          itemStyle: { color: surface, borderColor: stroke }
+        }
+      })
 
       // The line ends at its newest value, and so does its label
-      while (data.length > 0 && data[data.length - 1][1] === null) data.pop()
-      shown += data.filter(([, value]) => value !== null).length
+      while (data.length > 0 && valueOf(data[data.length - 1]) === null) data.pop()
+      shown += data.filter((item) => valueOf(item) !== null).length
 
       return {
         name,
         type: 'line',
         data,
+        stack: stack ? 'total' : undefined,
+        areaStyle: stack ? { opacity: 0.3 } : undefined,
         connectNulls: false,
         // Also a total between two gaps must show, so every value has a dot
-        showSymbol: true,
+        showSymbol: !many,
         symbol: 'circle',
         symbolSize: 8,
-        lineStyle: { width: 2, cap: 'round', join: 'round' },
-        itemStyle: { color: color(seriesColor), borderColor: color('--surface'), borderWidth: 2 },
+        lineStyle: { width: 2, cap: 'round', join: 'round', color: stroke },
+        itemStyle: { color: stroke, borderColor: surface, borderWidth: 2 },
         emphasis: { disabled: true },
         endLabel: {
-          show: true,
-          formatter: ({ value }) => `${name} ${number.format(value[1])}`,
+          show: labels,
+          formatter: ({ value }) => `${name} ${unit.full(value[1])}`,
           color: color('--text-primary'),
           distance: 4,
           // On the surface color, so the axis line does not cross a label at 0
-          backgroundColor: color('--surface'),
+          backgroundColor: surface,
           padding: [3, 4]
         },
         labelLayout: { moveOverlap: 'shiftY' }
       }
     })
 
-    empty.style.display = shown === 0 ? 'flex' : 'none'
-
     chart.setOption(
       {
         animation: false,
         textStyle: { fontFamily: color('--font-sans'), fontSize: 13 },
-        grid: { left: 8, right: 110, top: 40, bottom: 8, containLabel: true },
+        grid: {
+          left: 8,
+          right: labels ? 150 : 16,
+          top: series.length > 1 ? 40 : 12,
+          bottom: 8,
+          containLabel: true
+        },
         legend: {
+          show: series.length > 1,
+          type: 'scroll',
           top: 0,
           left: 0,
           icon: 'roundRect',
@@ -103,17 +115,18 @@ export function createChart(el, empty) {
           // Without the ring that the dots have: it would cover the stroke
           itemStyle: { borderWidth: 0 },
           selectedMode: false,
-          textStyle: { color: color('--text-secondary') }
+          textStyle: { color: color('--text-secondary') },
+          pageTextStyle: { color: color('--text-secondary') }
         },
         xAxis: {
           type: 'time',
           min: from,
-          max: current + BUCKET,
+          max: Math.max(from, to - (to % step)) + step,
           axisLine: { lineStyle: { color: color('--axis') } },
           axisTick: { show: false },
           axisLabel: {
             ...ticks,
-            formatter: (value) => time.format(value),
+            formatter: (value) => axisTime(value, step),
             hideOverlap: true,
             // It would be under the label at the end of a line
             showMaxLabel: false
@@ -123,8 +136,8 @@ export function createChart(el, empty) {
         yAxis: {
           type: 'value',
           min: 0,
-          minInterval: 1,
-          axisLabel: ticks,
+          minInterval: unit.integer ? 1 : 0,
+          axisLabel: { ...ticks, formatter: (value) => unit.axis(value) },
           splitLine: { lineStyle: { color: color('--grid'), type: 'solid', width: 1 } }
         },
         tooltip: {
@@ -137,37 +150,49 @@ export function createChart(el, empty) {
           backgroundColor: color('--raised'),
           borderColor: color('--grid'),
           textStyle: { color: color('--text-primary'), fontFamily: color('--font-sans') },
-          formatter: (params) => tooltip(params, color)
+          formatter: (params) => tooltip(params, { step, unit, open, color })
         },
         series
       },
       { notMerge: true }
     )
+
+    return shown
   }
 
-  return { render }
+  function dispose() {
+    observer.disconnect()
+    document.fonts.removeEventListener('loadingdone', redraw)
+    chart.dispose()
+  }
+
+  return { render, dispose }
+}
+
+function valueOf(item) {
+  return Array.isArray(item) ? item[1] : item.value[1]
 }
 
 // The time first, then one row per line: a short stroke in its color, the
 // value, the name
-function tooltip(params, color) {
+function tooltip(params, { step, unit, open, color }) {
   const box = document.createElement('div')
   const start = params[0].value[0]
 
   const head = document.createElement('div')
-  head.textContent = time.formatRange(start, start + BUCKET)
+  head.textContent = stepRange(start, step) + (open(start) ? ' (not over yet)' : '')
   head.style.cssText = `color: ${color('--text-muted')}; font: 11px ${color('--font-mono')}; margin-bottom: 4px`
   box.append(head)
 
-  for (const { seriesName, value, color: seriesColor } of params) {
+  for (const { seriesName, value, color: stroke } of params) {
     const row = document.createElement('div')
     row.style.cssText = 'display: flex; align-items: center; gap: 8px'
 
     const key = document.createElement('span')
-    key.style.cssText = `width: 12px; height: 2px; border-radius: 1px; background: ${seriesColor}`
+    key.style.cssText = `width: 12px; height: 2px; border-radius: 1px; background: ${stroke}`
 
     const amount = document.createElement('strong')
-    amount.textContent = value[1] === null ? 'no total' : number.format(value[1])
+    amount.textContent = value[1] === null ? 'no total' : unit.full(value[1])
 
     const name = document.createElement('span')
     name.textContent = seriesName
