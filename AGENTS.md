@@ -27,6 +27,8 @@ npm start -- --storage <dir>         # second instance / custom storage
 npm start -- --read <token>          # read-only, skips the Setup page (or package.json#metrics.readToken)
 npm start -- --collector <file>      # collect with this collector.json, skips the Setup page
 npm start -- --bootstrap <nodes>     # DHT bootstrap nodes of a test network, host:port,host:port
+npm run clean                        # remove the dev storage dir (setup, stores)
+npm run clean -- <dir>               # remove a custom storage dir
 npm run lint                         # prettier --check . && lunte  (= CI)
 npm run format                       # prettier --write . && lunte --fix
 npm run package                      # → out/PearDashboard-<platform>-<arch>/

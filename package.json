@@ -3,9 +3,6 @@
   "productName": "PearDashboard",
   "version": "1.0.0",
   "upgrade": "pear://1e711shrw79m8xwoaeso7pb95hp8szeqkxxzw4jafoqt99j9bz9y",
-  "metrics": {
-    "readToken": ""
-  },
   "description": "Dashboard for opt-in metrics from Pear app installs",
   "license": "",
   "author": "",
@@ -17,6 +14,7 @@
     "lint": "prettier --check . && lunte",
     "format": "prettier --write . && lunte --fix",
     "start": "electron-forge start -- --no-updates",
+    "clean": "node -e \"const p = require('path'); const dir = process.argv[1] || p.join(require('os').tmpdir(), 'pear', require('./package.json').productName); require('fs').rmSync(dir, { recursive: true, force: true }); console.log('removed ' + dir)\"",
     "package": "electron-forge package",
     "make": "electron-forge make",
     "make:mas": "electron-forge make --platform=mas",
