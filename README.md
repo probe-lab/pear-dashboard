@@ -2,35 +2,63 @@
 
 > Dashboard for opt-in metrics from Pear app installs
 
-A desktop app that shows the totals that a [pear-metrics-collector] writes for one Pear app. The install side is [pear-metrics].
+A desktop app that shows the metrics of one Pear app. It reads the totals that the [pear-metrics-collector]s of the app write. It can also be a collector itself, and then it shows the samples of a single install. The install side is [pear-metrics].
 
-This package is in early development. It has five dashboards and a read-only browser of the totals database. See [Show the totals of a collector](#totals) for how to run it. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
+This package is in early development. It has five dashboards, a page for the installs, a read-only browser of the totals database and a setup page. See [Show the metrics of an app](#totals) for how to run it. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
 
 - Peer-to-Peer Over-the-Air updates with update-restart
 - Embedded [bare][bare] runtime workers
 - Application storage management
 - Staged deployment pipeline with multisig production releases
 
-## Show the totals of a collector <a name="totals"></a>
+## Show the metrics of an app <a name="totals"></a>
 
-Pear Dashboard reads the totals of one [pear-metrics-collector] with the read token of that collector. The collector prints the read token at `--init`, and again with `--tokens`. The dashboard only reads. It gets the totals from the blind peers in the token, also while the collector is offline.
+Pear Dashboard has two modes:
+
+| Mode                    | Needs                           | What the dashboard does                                                                                                                                      |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Read only               | The read token of the app       | Reads the totals that the collectors of the app write. It gets them from the blind peers in the token, also while no collector is online. It writes nothing. |
+| Collect on this machine | The `collector.json` of the app | Is one more collector of the app while it is open. It reads the logs of the installs, counts totals and writes them to the shared database.                  |
+
+The collector prints the read token at `--init`, and again with `--tokens`. `collector.json` is in the storage directory of the collector.
 
 The install needs the folders `pear-metrics` and `pear-metrics-collector` next to this one, because the collector is a local dependency for now. npm installs it as a copy (see `.npmrc`) and does not refresh that copy by itself. After a change in the collector, remove `node_modules/pear-metrics-collector` and `node_modules/pear-metrics`, then run the install again.
 
 ```sh
 npm run install:mac   # macOS
 npm run install:all   # Windows and Linux
+npm start
 ```
 
-Start with the read token:
+### Setup
+
+At the first start, the Setup page shows. Pick the mode, then paste the read token or pick the `collector.json` file. The page says if the value is valid and how many blind peers hold the totals. `Start` saves the setup and opens the database. Open the Setup page again to change the setup later.
+
+The dashboard saves the setup as `setup.json` in its storage directory and uses it at each start. In collect mode this file holds a copy of `collector.json`, with the collector secret key. On macOS and Linux only the owner can read the file. The content of `collector.json` does not get to the window: the main process reads the file and gives it to the worker.
+
+Two flags skip the Setup page, for tests. They win over the saved setup, and they are not saved:
 
 ```sh
 npm start -- --read <read token>
+npm start -- --collector <path to collector.json>
 ```
 
-Or put the token in `metrics.readToken` in `package.json` and run `npm start`. The flag wins over the field. Do not commit the token. A token on the command line shows in the process list of the machine. The field does not.
+A token on the command line shows in the process list of the machine. Without a flag and without a saved setup, the dashboard uses `metrics.readToken` in `package.json`, if it is set. Do not commit the token.
 
-The side bar lists the pages and says if the dashboard is connected to a blind peer or a collector, and when the newest total starts.
+### Collect mode
+
+In collect mode the dashboard does what a collector does (see the collector's README):
+
+- It announces itself on the DHT topic of the app, and installs connect to it.
+- It stores the logs of the installs in its storage directory and keeps their entries for 7 days.
+- It becomes a writer of the shared totals database. A collector that can write must be online at its first start. Until one adds it, the side bar says "not a writer yet", and the dashboard keeps its totals for later.
+- After it was closed for up to 24 hours, it reads the samples that it missed from a blind peer or from another collector.
+
+Each install connects to up to three collectors, and a collector keeps the log of each install. Do not use collect mode for an app with many installs: read only is for that.
+
+### Pages
+
+The side bar lists the pages and says if the dashboard is connected, which mode it has, and when the newest total starts.
 
 | Page     | Shows                                                                     |
 | -------- | ------------------------------------------------------------------------- |
@@ -39,23 +67,28 @@ The side bar lists the pages and says if the dashboard is connected to a blind p
 | Swarms   | Client and server connections, and the share of client connects that open |
 | Runtime  | Event loop lag p50 and p99, also per platform                             |
 | Fleet    | Installs per version, platform and process                                |
+| Installs | The installs that this collector accepted, and one install over time      |
 | Database | The rows of the totals database, one row in full, and a console           |
+| Setup    | The mode and its values                                                   |
 
 Above the charts of a dashboard, pick the time range (1 hour to 90 days), the step (5 minutes to 1 day, or automatic) and filters for the version, platform and process. The DHT and Swarms dashboards also pick one DHT node or swarm, such as `game`. These settings are in the URL of the window, and they stay when you go to another dashboard. A step without a total is a gap in the line. A step that is not over yet has a hollow dot, because its total can still grow.
 
 The collector writes a total per 5 minutes. For a longer step, the dashboard adds up the totals of its 5 minutes. Counters, such as requests and connections, add up exactly. The installs of an hour cannot be counted from the totals, so a chart of installs shows the most installs in any 5 minutes of the step. The same applies to firewalled DHT nodes and NAT types. For event loop lag, a step has the median of the p50 values and the largest p99.
 
-The Database page shows the totals database as directories: `agg/<version>/<platform>/<process>/<start>` for the totals, and `writer/<key>` for each collector that writes. Click a row to see it. A total also shows its group, its 5 minutes in local time and the number of samples it counts. The console below takes the commands of the collector's terminal: `ls`, `cat` and `help`. The database is read-only, so `rm` does not work here.
+The Installs page needs collect mode: the totals hold no data of a single install. It lists the installs by their log key, the one with the newest sample first. Click an install to see when it was accepted, its newest sample in full, and three charts over 1 hour to 7 days: event loop lag, DHT requests with timeouts, and connections. The charts come from the samples in the log of the install. The dashboard has the entries that it read while it was open, and it asks a blind peer or another collector for older ones. A step with no sample is a gap in the line. This data stays on this machine.
 
-To try it on one machine, run `npm run dev:network` in the folder of the collector and follow what it prints (see "Try it locally" in the collector's README). Then pass the read token and the bootstrap node of that network:
+The Database page shows the totals database as directories: `agg/<version>/<platform>/<process>/<start>` for the totals, and `writer/<key>` for each collector that writes. Click a row to see it. A total also shows its group, its 5 minutes in local time and the number of samples it counts. The console below takes the commands of the collector's terminal: `ls`, `cat` and `help`. The page only reads, so `rm` does not work here.
+
+To try it on one machine, run `npm run dev:network` in the folder of the collector and follow what it prints (see "Try it locally" in the collector's README). Then pass the bootstrap node of that network, with the read token or with the `collector.json` of that collector:
 
 ```sh
 npm start -- --read <read token> --bootstrap 127.0.0.1:<port>
+npm start -- --collector ../pear-metrics-collector/collector/collector.json --bootstrap 127.0.0.1:<port>
 ```
 
 ## Table of Contents
 
-- [Show the totals of a collector](#totals)
+- [Show the metrics of an app](#totals)
 - [Related Repositories](#related-repositories)
 - [OS Support](#os-support)
 - [Requirements](#requirements)
