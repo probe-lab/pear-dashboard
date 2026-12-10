@@ -52,6 +52,14 @@ export function localStart(text) {
   return today ? time.format(start) : dayTime.format(start)
 }
 
+/** A time in ms, in local time: without the day if it is today. */
+export function localTime(ms) {
+  const date = new Date(ms)
+  if (Number.isNaN(date.getTime())) return String(ms)
+  const today = date.toDateString() === new Date().toDateString()
+  return today ? time.format(date) : dayTime.format(date)
+}
+
 /** Such as 5m, 1h, 1d. */
 export function duration(ms) {
   const minutes = ms / MINUTE

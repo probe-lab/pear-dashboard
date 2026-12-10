@@ -2,6 +2,7 @@
 // sends, and queries with their answers (see lib/metrics-state.js).
 const STATE = 'metrics:state '
 const ANSWER = 'metrics:answer '
+const CHECKED = 'metrics:checked ' // the answer to a check of the main process
 
 /**
  * @param {object} bridge - window.bridge, see electron/preload.js.
@@ -31,6 +32,7 @@ export function connect(bridge, specifier, { onstate, onother, onexit }) {
 
       if (message.startsWith(STATE)) return onstate(JSON.parse(message.slice(STATE.length)))
       if (message.startsWith(ANSWER)) return answer(JSON.parse(message.slice(ANSWER.length)))
+      if (message.startsWith(CHECKED)) return
 
       console.log('worker ipc [' + specifier + ']:', message)
       onother(message)

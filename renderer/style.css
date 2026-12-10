@@ -55,7 +55,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -198,6 +199,12 @@ select {
   background: var(--accent);
   color: var(--ink);
   cursor: pointer;
+}
+
+.pill:disabled {
+  background: var(--raised);
+  color: var(--text-muted);
+  cursor: default;
 }
 
 /* The page */
@@ -662,4 +669,218 @@ input:focus {
 .console-input {
   flex: 1;
   font-family: var(--font-mono);
+}
+
+/* The setup page */
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.setup-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.setup-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.setup-now,
+.check {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.check.ok {
+  color: var(--accent);
+}
+
+.check.error {
+  color: var(--error);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--border);
+}
+
+.option.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.option-title {
+  font-weight: 500;
+}
+
+.option-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.setup-values {
+  width: 100%;
+}
+
+.token-input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: break-all;
+  resize: vertical;
+  outline: none;
+}
+
+.token-input:focus {
+  border-color: var(--accent);
+}
+
+.pick-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.picked {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.notes {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.ghost:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The installs page */
+
+.notice {
+  max-width: 760px;
+  padding: 18px 22px;
+}
+
+.notice p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+}
+
+.installs {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.installs .browser-list {
+  max-height: 70vh;
+}
+
+.install-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 160px;
+  padding: 16px 20px;
+}
+
+.install-detail > * {
+  width: 100%;
+  margin: 0;
+}
+
+.install-detail > .segmented {
+  width: auto;
+}
+
+.install-detail h3,
+.install-panel h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.install-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.install-panel {
+  padding: 14px 16px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.install-panel .label {
+  margin: 6px 0 0;
+}
+
+.install-panel .plot {
+  height: 200px;
+}
+
+@media (max-width: 1100px) {
+  .install-panels {
+    grid-template-columns: 1fr;
+  }
 }
