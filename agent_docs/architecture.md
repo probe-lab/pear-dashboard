@@ -105,8 +105,7 @@ The code is small — read it for the wiring; below are only the non-obvious fac
 - `renderer/app.js` goes to the Setup page when the state changes to `none` or
   `invalid`, and renders the page that shows again when the mode changes.
 - The browser lists names with one `peek` per name and jumps past each directory
-  (`'/'` + 1 is `'0'`), so `agg/<group>/` with thousands of rows lists in pages of 200. Its console runs `pear-metrics-collector/lib/repl.js` without `remove`, so
-  `rm` answers "read-only"; `help` is the dashboard's own text.
+  (`'/'` + 1 is `'0'`), so `agg/<group>/` with thousands of rows lists in pages of 200.
 - The `pkg` IPC call gives the window `package.json` without its `metrics` field, so
   a read token in the file does not reach the renderer.
 - `metrics:state` carries `{ setup, mode, error, connected, writable, revision,

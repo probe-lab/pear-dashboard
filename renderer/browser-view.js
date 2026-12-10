@@ -1,16 +1,11 @@
-// The database browser: the rows of the totals database as directories, one
-// row in full, and a console with the commands of the collector's terminal
-// (ls, cat, help). In collect mode, also the rows that stay on this machine.
+// The database browser: the rows of the totals database as directories, and
+// one row in full. In collect mode, also the rows that stay on this machine.
 // It only reads. The path and the row are in the URL. The back button of a
 // mouse goes one level up.
 import { h } from './dom.js'
 import { localStart } from './format.js'
 
 const START = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/ // the start of the period of a total, in UTC
-
-// The console keeps its lines while the window is open, also on other pages
-const history = [] // commands, newest last
-const lines = [] // { command, output, error }
 
 /**
  * @param {HTMLElement} el
@@ -48,23 +43,6 @@ export function renderBrowser(el, page) {
   const refreshButton = h('button', { class: 'ghost', onclick: () => refresh() }, 'Refresh')
   const detail = h('div', { class: 'detail' })
 
-  const output = h('div', { class: 'console-output', role: 'log' })
-  let back = 0 // steps back in the history with the up key
-  const prompt = h('input', {
-    class: 'console-input',
-    type: 'text',
-    spellcheck: 'false',
-    placeholder: 'ls agg/   (help lists the commands)',
-    onkeydown: (event) => {
-      if (event.key === 'Enter') return run(prompt.value)
-      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-        event.preventDefault()
-        back = Math.max(0, Math.min(history.length, back + (event.key === 'ArrowUp' ? 1 : -1)))
-        prompt.value = back === 0 ? '' : history[history.length - back]
-      }
-    }
-  })
-
   el.replaceChildren(
     h(
       'header',
@@ -92,23 +70,10 @@ export function renderBrowser(el, page) {
         more
       ),
       h('section', { class: 'card browser-detail' }, detail)
-    ),
-    h(
-      'section',
-      { class: 'card console' },
-      h(
-        'div',
-        { class: 'console-head' },
-        h('h2', {}, 'Console'),
-        h('span', { class: 'label' }, 'Commands of the collector terminal')
-      ),
-      output,
-      h('div', { class: 'console-line' }, h('span', { class: 'console-mark' }, '>'), prompt)
     )
   )
 
   window.addEventListener('mouseup', onMouseUp)
-  showConsole()
   show()
 
   function show() {
@@ -270,40 +235,6 @@ export function renderBrowser(el, page) {
         : json(total ? row.json.value : row.json)
     )
     detail.replaceChildren(...parts)
-  }
-
-  async function run(line) {
-    line = line.trim()
-    if (line === '') return
-    prompt.value = ''
-    back = 0
-    if (history[history.length - 1] !== line) history.push(line)
-
-    if (line === 'clear') {
-      lines.length = 0
-      return showConsole()
-    }
-
-    try {
-      lines.push({ command: line, output: await page.query({ type: 'run', line }), error: false })
-    } catch (err) {
-      lines.push({ command: line, output: err.message, error: true })
-    }
-    showConsole()
-  }
-
-  function showConsole() {
-    output.replaceChildren(
-      ...lines.map(({ command, output, error }) =>
-        h(
-          'div',
-          { class: 'console-entry' },
-          h('div', { class: 'console-command' }, '> ' + command),
-          h('pre', { class: error ? 'console-error' : null }, output)
-        )
-      )
-    )
-    output.scrollTop = output.scrollHeight
   }
 
   return {
