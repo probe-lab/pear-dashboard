@@ -4,7 +4,7 @@
 import { createChart } from './chart.js'
 import { h } from './dom.js'
 import { UNITS, duration } from './format.js'
-import { settings, source, toolbar } from './toolbar.js'
+import { settings, toolbar } from './toolbar.js'
 
 const COLORS = 8 // --series-1 to --series-8; more series fold into "Other"
 
@@ -180,10 +180,6 @@ function valueOf(fn, total, ctx) {
 function subtitle(panel, { stepMs }) {
   const parts = ['Per ' + duration(stepMs)]
   if (panel.subtitle) parts.push(panel.subtitle)
-
-  // Installs do not add up over time (see lib/rollup.js)
-  const length = source(stepMs)
-  if (panel.installs && length !== stepMs) parts.push(`Most in any ${duration(length)} of a step`)
   return parts.join(' / ')
 }
 

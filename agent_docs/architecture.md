@@ -94,14 +94,14 @@ The code is small — read it for the wiring; below are only the non-obvious fac
   shows. Series queries are answered from memory, browser queries (`list`, `get`,
   `run`) read the Hyperbee.
 - The collector writes totals per 5 minutes, hour and day
-  (`agg/<group>/<length>/<period>`). A step reads the longest length that fits in it
-  (`source()` in `lib/totals.js`, and the same in `renderer/toolbar.js`): 5m, 1h and
-  1d steps show the collector's totals; 15m and 6h steps are added up in the worker
-  (`lib/rollup.js`), first over the groups of the same period, then over the
-  periods of a step. Only counters add up exactly over time. Installs (and flags
-  and states, which count installs) take the largest value over time: the database
-  has no rows per install. Gauges take the median of the p50 values and the largest
-  p99. Panels with `installs: true` say so in the subtitle for those two steps.
+  (`agg/<group>/<length>/<period>`), and the steps are these three lengths. A step
+  adds up the totals of its groups (`lib/rollup.js`). A step that the collector did
+  not write yet (it writes a total 1 to 2 minutes after the period ends) adds up the
+  shorter totals in it over time, recursively: the day that runs takes its written
+  hours and the 5 minutes of the hours without a total (`total()` in
+  `lib/totals.js`). Only counters add up exactly over time. Installs (and flags and
+  states, which count installs) take the largest value: the database has no rows per
+  install. Gauges take the median of the p50 values and the largest p99.
 - `renderer/app.js` goes to the Setup page when the state changes to `none` or
   `invalid`, and renders the page that shows again when the mode changes.
 - The browser lists names with one `peek` per name and jumps past each directory

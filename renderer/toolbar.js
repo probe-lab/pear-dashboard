@@ -16,19 +16,8 @@ export const RANGES = {
   '30d': 30 * DAY,
   '90d': 90 * DAY
 }
-// The steps that lib/totals.js knows
-export const STEPS = { '5m': 5 * MINUTE, '15m': 15 * MINUTE, '1h': HOUR, '6h': 6 * HOUR, '1d': DAY }
-
-// The lengths of the periods that the collector counts
-const LENGTHS = [5 * MINUTE, HOUR, DAY]
-
-/**
- * The length of the totals that a step adds up, as in lib/totals.js: the
- * longest period that fits in it a whole number of times.
- */
-export function source(step) {
-  return Math.max(...LENGTHS.filter((length) => step % length === 0))
-}
+// The steps that lib/totals.js knows: the periods of the collector
+export const STEPS = { '5m': 5 * MINUTE, '1h': HOUR, '1d': DAY }
 
 /**
  * The grace time of the totals of a step: after the end of a period, the
@@ -36,11 +25,11 @@ export function source(step) {
  * length of the period, and at least 1 hour.
  */
 export function grace(step) {
-  return Math.max(source(step), HOUR)
+  return Math.max(step, HOUR)
 }
 
 const DEFAULT_RANGE = '6h'
-const AUTO_POINTS = 200 // the auto step is the shortest with at most this many points
+const AUTO_POINTS = 300 // the auto step is the shortest with at most this many points
 const MAX_POINTS = 2016 // as in lib/totals.js
 
 const FILTERS = [

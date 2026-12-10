@@ -9,17 +9,14 @@
 //   stats      tiles over the whole time range:
 //              { title, unit, hint, value(totals, ctx) } with `totals` the
 //              totals of the steps that have one, oldest first
-//   panels     charts: { title, subtitle, unit, stack, wide, installs, series }
-//              with series [{ name, value(total, ctx) }], or one series per
-//              group: { by: 'version' | 'platform' | 'process',
-//              value(total, ctx) }. `installs` is true for a chart that
-//              counts installs: a step of 15 minutes or 6 hours has the most
-//              in any of its 5 minutes or hours, and the subtitle says so.
+//   panels     charts: { title, subtitle, unit, stack, wide, series } with
+//              series [{ name, value(total, ctx) }], or one series per group:
+//              { by: 'version' | 'platform' | 'process', value(total, ctx) }
 //
 // A total is a value of a row in the totals database, added up over the
-// groups and the periods of a step (see lib/rollup.js). A step of 5 minutes,
-// 1 hour or 1 day has the periods of the collector of that length. A value function
-// returns undefined if the total does not have the value.
+// groups (see lib/rollup.js). A step is one period of the collector. A step
+// that the collector did not write yet adds up the shorter totals in it. A
+// value function returns undefined if the total does not have the value.
 
 export const DASHBOARDS = [
   {
@@ -67,7 +64,6 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Installs',
-        installs: true,
         unit: 'count',
         wide: true,
         series: [{ name: 'Installs', value: (t) => t.installs }]
@@ -162,7 +158,6 @@ export const DASHBOARDS = [
       {
         title: 'NAT types',
         subtitle: 'DHT nodes with each NAT type',
-        installs: true,
         unit: 'count',
         stack: true,
         series: ['open', 'consistent', 'random', 'unknown'].map((type) => ({
@@ -328,7 +323,6 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Installs by version',
-        installs: true,
         unit: 'count',
         stack: true,
         wide: true,
