@@ -1,7 +1,8 @@
 // The database browser: the rows of the totals database as directories, one
 // row in full, and a console with the commands of the collector's terminal
-// (ls, cat, help). It only reads. The path and the row are in the URL. The
-// back button of a mouse goes one level up.
+// (ls, cat, help). In collect mode, also the rows that stay on this machine.
+// It only reads. The path and the row are in the URL. The back button of a
+// mouse goes one level up.
 import { h } from './dom.js'
 import { localStart } from './format.js'
 
@@ -72,7 +73,11 @@ export function renderBrowser(el, page) {
       h(
         'p',
         { class: 'description' },
-        'The rows of the totals database: totals under agg/, and one row under writer/ for each collector that writes. Read-only.'
+        'The rows of the totals database: totals under agg/, and one row under writer/ for each collector that writes. ' +
+          (page.state().mode === 'collect'
+            ? 'Also the rows that stay on this machine: inst/, samples/, dirty/ and counted. '
+            : '') +
+          'Read-only.'
       )
     ),
     h('div', { class: 'toolbar' }, crumbs, pathInput),
