@@ -92,6 +92,7 @@ export function renderInstalls(el, page) {
   const listInfo = h('p', { class: 'label list-info' })
   const list = h('ul', { class: 'entries', role: 'listbox' })
   const more = h('button', { class: 'ghost more', onclick: () => load(true) }, 'Load more')
+  const refreshButton = h('button', { class: 'ghost', onclick: () => refresh() }, 'Refresh')
   const detail = h('section', { class: 'card install-detail' })
 
   el.replaceChildren(
@@ -102,7 +103,7 @@ export function renderInstalls(el, page) {
       h(
         'section',
         { class: 'card browser-list' },
-        h('div', { class: 'list-head' }, filterInput, listInfo),
+        h('div', { class: 'list-head' }, filterInput, listInfo, refreshButton),
         list,
         more
       ),
@@ -112,6 +113,12 @@ export function renderInstalls(el, page) {
 
   load(false)
   showInstall()
+
+  async function refresh() {
+    refreshButton.disabled = true
+    await Promise.all([load(false), showInstall()])
+    refreshButton.disabled = false
+  }
 
   function range() {
     return Object.hasOwn(RANGES, params.history) ? params.history : DEFAULT_RANGE
@@ -330,10 +337,7 @@ export function renderInstalls(el, page) {
 
   return {
     // The totals changed: a sample came, so an install can be new
-    refresh() {
-      load(false)
-      showInstall()
-    },
+    refresh,
     // The time range ends now, and a sample can be new: a new sample changes
     // no total before its 5 minutes are over
     tick() {

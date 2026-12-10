@@ -1,6 +1,7 @@
 // The database browser: the rows of the totals database as directories, one
 // row in full, and a console with the commands of the collector's terminal
-// (ls, cat, help). It only reads. The path and the row are in the URL.
+// (ls, cat, help). It only reads. The path and the row are in the URL. The
+// back button of a mouse goes one level up.
 import { h } from './dom.js'
 import { localStart } from './format.js'
 
@@ -43,6 +44,7 @@ export function renderBrowser(el, page) {
   const list = h('ul', { class: 'entries', role: 'listbox' })
   const more = h('button', { class: 'ghost more', onclick: () => load(true) }, 'Load more')
   const listInfo = h('p', { class: 'label list-info' })
+  const refreshButton = h('button', { class: 'ghost', onclick: () => refresh() }, 'Refresh')
   const detail = h('div', { class: 'detail' })
 
   const output = h('div', { class: 'console-output', role: 'log' })
@@ -80,7 +82,7 @@ export function renderBrowser(el, page) {
       h(
         'section',
         { class: 'card browser-list' },
-        h('div', { class: 'list-head' }, filterInput, listInfo),
+        h('div', { class: 'list-head' }, filterInput, listInfo, refreshButton),
         list,
         more
       ),
@@ -100,6 +102,7 @@ export function renderBrowser(el, page) {
     )
   )
 
+  window.addEventListener('mouseup', onMouseUp)
   showConsole()
   show()
 
@@ -133,6 +136,22 @@ export function renderBrowser(el, page) {
       )
     }
     crumbs.replaceChildren(...items)
+  }
+
+  // The back button of a mouse: from a row to its directory, from a directory
+  // to its parent. preventDefault() stops Chromium from also going back in the
+  // history of the URL.
+  function onMouseUp(event) {
+    if (event.button !== 3) return
+    event.preventDefault()
+    if (params.row) page.set({ row: '' })
+    else if (dir() !== '') page.set({ path: parent(dir().slice(0, -1)), row: '' })
+  }
+
+  async function refresh() {
+    refreshButton.disabled = true
+    await Promise.all([load(false), showRow()])
+    refreshButton.disabled = false
   }
 
   function go(path) {
@@ -284,10 +303,7 @@ export function renderBrowser(el, page) {
 
   return {
     // The totals changed: the names and the row can be new
-    refresh() {
-      load(false)
-      showRow()
-    },
+    refresh,
     update(changes) {
       const moved = (changes.path || '') !== (params.path || '')
       params = changes
@@ -301,6 +317,7 @@ export function renderBrowser(el, page) {
     },
     destroy() {
       generation++
+      window.removeEventListener('mouseup', onMouseUp)
     }
   }
 }
