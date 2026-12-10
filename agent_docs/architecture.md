@@ -115,7 +115,8 @@ summary }`. `setup` is `none`, `invalid` or `ok`, `mode` is `read` or `collect`,
   summary is from `Totals.summary()` (newest and oldest start, the versions, platforms,
   processes, DHT nodes and swarms in the totals, and `pending`: the number of totals
   that are not in the database yet). In collect mode the totals also have the ones
-  from `Collector.pending()`: a pending total replaces a row with fewer samples. A
+  from `Collector.pending({ running: ['5m', '1h'] })`, without the day that runs,
+  which reads all sample rows of the day: a pending total replaces a row with fewer samples. A
   `sample` event reads them again after 5 s, because the count reads all sample rows. A series answer is
   `{ from, to, step, series: [{ name, points: [[start ms, total | null]] }] }`.
 - Pipe protocol = plain UTF-8 strings in FramedStream frames, matched by exact

@@ -52,7 +52,7 @@ In collect mode the dashboard does what a collector does (see the collector's RE
 - It announces itself on the DHT topic of the app, and installs connect to it.
 - It stores the logs of the installs in its storage directory and keeps their entries for 7 days.
 - It becomes a writer of the shared totals database. A collector that can write must be online at its first start. Until one adds it, the side bar says "not a writer yet", and the dashboard keeps its totals for later.
-- The dashboards also show the totals that it counted and did not write yet, such as while it is not a writer. These totals have only the samples that it read, and the total of a period that runs now is not complete. The side bar says how many totals are only on this machine. Other dashboards get them after the collector writes them.
+- The dashboards also show the totals that it counted and did not write yet, such as while it is not a writer. These totals have only the samples that it read, and the total of a period that runs now is not complete. The day that runs has no such total: counting it reads all sample rows of the day. The side bar says how many totals are only on this machine. Other dashboards get them after the collector writes them.
 - After it was closed for up to 24 hours, it reads the samples that it missed from a blind peer or from another collector.
 
 Each install connects to up to three collectors, and a collector keeps the log of each install. Do not use collect mode for an app with many installs: read only is for that.
