@@ -4,7 +4,7 @@
 
 A desktop app that shows the totals that a [pear-metrics-collector] writes for one Pear app. The install side is [pear-metrics].
 
-This package is in early development. It shows one chart: the DHT requests of all installs per 5 minutes. See [Show the totals of a collector](#totals) for how to run it. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
+This package is in early development. It has five dashboards and a read-only browser of the totals database. See [Show the totals of a collector](#totals) for how to run it. It is built on the [hello-pear-electron] template, and the rest of this README is still the manual of that template:
 
 - Peer-to-Peer Over-the-Air updates with update-restart
 - Embedded [bare][bare] runtime workers
@@ -30,7 +30,22 @@ npm start -- --read <read token>
 
 Or put the token in `metrics.readToken` in `package.json` and run `npm start`. The flag wins over the field. Do not commit the token. A token on the command line shows in the process list of the machine. The field does not.
 
-The window has a status line and one chart. The status line says if the dashboard is connected to a blind peer and when the newest total starts. The chart shows the DHT requests per 5 minutes for the last 2 hours, as responses and timeouts, added up over all versions, platforms and processes. The collector counts the current 5 minutes again about once a minute, so the last point moves. 5 minutes without a total are a gap in the line.
+The side bar lists the pages and says if the dashboard is connected to a blind peer or a collector, and when the newest total starts.
+
+| Page     | Shows                                                                     |
+| -------- | ------------------------------------------------------------------------- |
+| Overview | Installs, samples, DHT requests and event loop lag                        |
+| DHT      | Requests, timeout rate, hole punches, NAT types and firewalled DHT nodes  |
+| Swarms   | Client and server connections, and the share of client connects that open |
+| Runtime  | Event loop lag p50 and p99, also per platform                             |
+| Fleet    | Installs per version, platform and process                                |
+| Database | The rows of the totals database, one row in full, and a console           |
+
+Above the charts of a dashboard, pick the time range (1 hour to 90 days), the step (5 minutes to 1 day, or automatic) and filters for the version, platform and process. The DHT and Swarms dashboards also pick one DHT node or swarm, such as `game`. These settings are in the URL of the window, and they stay when you go to another dashboard. A step without a total is a gap in the line. A step that is not over yet has a hollow dot, because its total can still grow.
+
+The collector writes a total per 5 minutes. For a longer step, the dashboard adds up the totals of its 5 minutes. Counters, such as requests and connections, add up exactly. The installs of an hour cannot be counted from the totals, so a chart of installs shows the most installs in any 5 minutes of the step. The same applies to firewalled DHT nodes and NAT types. For event loop lag, a step has the median of the p50 values and the largest p99.
+
+The Database page shows the totals database as directories: `agg/<version>/<platform>/<process>/<start>` for the totals, and `writer/<key>` for each collector that writes. Click a row to see it. A total also shows its group, its 5 minutes in local time and the number of samples it counts. The console below takes the commands of the collector's terminal: `ls`, `cat` and `help`. The database is read-only, so `rm` does not work here.
 
 To try it on one machine, run `npm run dev:network` in the folder of the collector and follow what it prints (see "Try it locally" in the collector's README). Then pass the read token and the bootstrap node of that network:
 
