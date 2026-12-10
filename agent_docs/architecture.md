@@ -110,7 +110,10 @@ The code is small — read it for the wiring; below are only the non-obvious fac
 summary }`. `setup` is `none`, `invalid` or `ok`, `mode` is `read` or `collect`,
   and `writable` says if this collector was added as a writer. The
   summary is from `Totals.summary()` (newest and oldest start, the versions, platforms,
-  processes, DHT nodes and swarms in the totals). A series answer is
+  processes, DHT nodes and swarms in the totals, and `pending`: the number of totals
+  that are not in the database yet). In collect mode the totals also have the ones
+  from `Collector.pending()`: a pending total replaces a row with fewer samples. A
+  `sample` event reads them again after 5 s, because the count reads all sample rows. A series answer is
   `{ from, to, step, series: [{ name, points: [[start ms, total | null]] }] }`.
 - Pipe protocol = plain UTF-8 strings in FramedStream frames, matched by exact
   equality, except `metrics:setup <json>`, `metrics:check <json>`,
