@@ -19,6 +19,17 @@ export const RANGES = {
 // The steps that lib/totals.js knows
 export const STEPS = { '5m': 5 * MINUTE, '15m': 15 * MINUTE, '1h': HOUR, '6h': 6 * HOUR, '1d': DAY }
 
+// The lengths of the periods that the collector counts
+const LENGTHS = [5 * MINUTE, HOUR, DAY]
+
+/**
+ * The length of the totals that a step adds up, as in lib/totals.js: the
+ * longest period that fits in it a whole number of times.
+ */
+export function source(step) {
+  return Math.max(...LENGTHS.filter((length) => step % length === 0))
+}
+
 const DEFAULT_RANGE = '6h'
 const AUTO_POINTS = 200 // the auto step is the shortest with at most this many points
 const MAX_POINTS = 2016 // as in lib/totals.js

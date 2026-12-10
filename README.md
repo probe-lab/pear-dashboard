@@ -52,7 +52,7 @@ In collect mode the dashboard does what a collector does (see the collector's RE
 - It announces itself on the DHT topic of the app, and installs connect to it.
 - It stores the logs of the installs in its storage directory and keeps their entries for 7 days.
 - It becomes a writer of the shared totals database. A collector that can write must be online at its first start. Until one adds it, the side bar says "not a writer yet", and the dashboard keeps its totals for later.
-- The dashboards also show the totals that it counted and did not write yet, such as while it is not a writer. These totals have only the samples that it read, and the total of the 5 minutes that run now is not complete. The side bar says how many totals are only on this machine. Other dashboards get them after the collector writes them.
+- The dashboards also show the totals that it counted and did not write yet, such as while it is not a writer. These totals have only the samples that it read, and the total of a period that runs now is not complete. The side bar says how many totals are only on this machine. Other dashboards get them after the collector writes them.
 - After it was closed for up to 24 hours, it reads the samples that it missed from a blind peer or from another collector.
 
 Each install connects to up to three collectors, and a collector keeps the log of each install. Do not use collect mode for an app with many installs: read only is for that.
@@ -74,11 +74,11 @@ The side bar lists the pages and says if the dashboard is connected, which mode 
 
 Above the charts of a dashboard, pick the time range (1 hour to 90 days), the step (5 minutes to 1 day, or automatic) and filters for the version, platform and process. The DHT and Swarms dashboards also pick one DHT node or swarm, such as `game`. These settings are in the URL of the window, and they stay when you go to another dashboard. A step without a total is a gap in the line. A step that is not over yet has a hollow dot, because its total can still grow.
 
-The collector writes a total per 5 minutes. For a longer step, the dashboard adds up the totals of its 5 minutes. Counters, such as requests and connections, add up exactly. The installs of an hour cannot be counted from the totals, so a chart of installs shows the most installs in any 5 minutes of the step. The same applies to firewalled DHT nodes and NAT types. For event loop lag, a step has the median of the p50 values and the largest p99.
+The collector writes a total per 5 minutes, per hour and per day. A step of 5 minutes, 1 hour or 1 day shows these totals as they are. A step of 15 minutes adds up the totals of its 5 minutes, and a step of 6 hours the totals of its hours. Counters, such as requests and connections, add up exactly. Installs cannot be added up over time, so for these two steps a chart of installs shows the most installs in any 5 minutes or hour of the step. The same applies to firewalled DHT nodes and NAT types. For event loop lag, such a step has the median of the p50 values and the largest p99. The collector writes the total of an hour or a day after it is over. Thus in read-only mode, a step of 1 hour or 1 day that runs now has no total yet.
 
 The Installs page needs collect mode: the totals hold no data of a single install. It lists the installs by their log key, the one with the newest sample first. Click an install to see when it was accepted, its newest sample in full, and three charts over 1 hour to 7 days: event loop lag, DHT requests with timeouts, and connections. The charts come from the samples in the log of the install. The dashboard has the entries that it read while it was open, and it asks a blind peer or another collector for older ones. A step with no sample is a gap in the line. This data stays on this machine.
 
-The Database page shows the totals database as directories: `agg/<version>/<platform>/<process>/<start>` for the totals, and `writer/<key>` for each collector that writes. Click a row to see it. A total also shows its group, its 5 minutes in local time and the number of samples it counts. The console below takes the commands of the collector's terminal: `ls`, `cat` and `help`. The page only reads, so `rm` does not work here.
+The Database page shows the totals database as directories: `agg/<version>/<platform>/<process>/<length>/<start>` for the totals, with the length `5m`, `1h` or `1d`, and `writer/<key>` for each collector that writes. Click a row to see it. A total also shows its group, its period in local time and the number of samples it counts. The console below takes the commands of the collector's terminal: `ls`, `cat` and `help`. The page only reads, so `rm` does not work here.
 
 To try it on one machine, run `npm run dev:network` in the folder of the collector and follow what it prints (see "Try it locally" in the collector's README). Then pass the bootstrap node of that network, with the read token or with the `collector.json` of that collector:
 
@@ -235,6 +235,8 @@ In development custom storage can be passed as so:
 ```sh
 npm start -- --storage /tmp/custom/storage
 ```
+
+To start again without the state of the last run, remove the storage dir. `npm run clean` removes the development storage dir, and `npm run clean -- /tmp/custom/storage` removes a custom one.
 
 #### Setting Storage for Additional Instances <a name="additional-instances"></a>
 

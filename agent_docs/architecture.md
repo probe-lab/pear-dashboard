@@ -88,17 +88,20 @@ The code is small — read it for the wiring; below are only the non-obvious fac
   `lib/installs.js` checks each field that it passes on.
 - `MetricsState` waits 250 ms after a change before it reads, so the many changes of
   a catch-up give a few states and not hundreds. Each read goes over all `agg/` rows
-  (the 5 minutes are the last part of the key, so a range read cannot pick them) and
+  (the start of a period is the last part of the key, so a range read cannot pick a time) and
   keeps them in memory in `lib/totals.js`; only changed rows are parsed again. Each
   read raises `revision` in the state, and the window then asks again for what it
   shows. Series queries are answered from memory, browser queries (`list`, `get`,
   `run`) read the Hyperbee.
-- Steps longer than 5 minutes are added up in the worker (`lib/rollup.js`), first
-  over the groups of the same 5 minutes, then over the 5 minutes of a step. Only
-  counters add up exactly. Installs (and flags and states, which count installs)
-  take the largest value over time: the database has no rows per install, so an
-  hour cannot count distinct installs. Gauges take the median of the p50 values
-  and the largest p99. The chart subtitles say so.
+- The collector writes totals per 5 minutes, hour and day
+  (`agg/<group>/<length>/<period>`). A step reads the longest length that fits in it
+  (`source()` in `lib/totals.js`, and the same in `renderer/toolbar.js`): 5m, 1h and
+  1d steps show the collector's totals; 15m and 6h steps are added up in the worker
+  (`lib/rollup.js`), first over the groups of the same period, then over the
+  periods of a step. Only counters add up exactly over time. Installs (and flags
+  and states, which count installs) take the largest value over time: the database
+  has no rows per install. Gauges take the median of the p50 values and the largest
+  p99. Panels with `installs: true` say so in the subtitle for those two steps.
 - `renderer/app.js` goes to the Setup page when the state changes to `none` or
   `invalid`, and renders the page that shows again when the mode changes.
 - The browser lists names with one `peek` per name and jumps past each directory

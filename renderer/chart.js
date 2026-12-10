@@ -45,7 +45,7 @@ export function createChart(el) {
     const surface = color('--surface')
 
     const ticks = { color: color('--text-muted'), fontFamily: color('--font-mono'), fontSize: 11 }
-    // The collector writes a total 1 to 2 minutes after the end of its 5 minutes
+    // The collector writes a total 1 to 2 minutes after the end of its period
     const open = (start) => start + step + 2 * MINUTE > to
     const many = opts.series.length > 0 && opts.series[0].data.length > DOTS
     const labels = !stack && opts.series.length <= LABELS

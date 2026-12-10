@@ -9,12 +9,16 @@
 //   stats      tiles over the whole time range:
 //              { title, unit, hint, value(totals, ctx) } with `totals` the
 //              totals of the steps that have one, oldest first
-//   panels     charts: { title, subtitle, unit, stack, wide, series } with
-//              series [{ name, value(total, ctx) }], or one series per group:
-//              { by: 'version' | 'platform' | 'process', value(total, ctx) }
+//   panels     charts: { title, subtitle, unit, stack, wide, installs, series }
+//              with series [{ name, value(total, ctx) }], or one series per
+//              group: { by: 'version' | 'platform' | 'process',
+//              value(total, ctx) }. `installs` is true for a chart that
+//              counts installs: a step of 15 minutes or 6 hours has the most
+//              in any of its 5 minutes or hours, and the subtitle says so.
 //
 // A total is a value of a row in the totals database, added up over the
-// groups and the 5 minutes of a step (see lib/rollup.js). A value function
+// groups and the periods of a step (see lib/rollup.js). A step of 5 minutes,
+// 1 hour or 1 day has the periods of the collector of that length. A value function
 // returns undefined if the total does not have the value.
 
 export const DASHBOARDS = [
@@ -27,7 +31,7 @@ export const DASHBOARDS = [
       {
         title: 'Installs',
         unit: 'count',
-        hint: 'Most installs in any 5 minutes of the time range',
+        hint: 'Most installs in any step of the time range',
         value: (totals) => maxOf(totals, (t) => t.installs)
       },
       {
@@ -63,7 +67,7 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Installs',
-        subtitle: 'Most installs in any 5 minutes of a step',
+        installs: true,
         unit: 'count',
         wide: true,
         series: [{ name: 'Installs', value: (t) => t.installs }]
@@ -157,7 +161,8 @@ export const DASHBOARDS = [
       },
       {
         title: 'NAT types',
-        subtitle: 'DHT nodes with each NAT type, most in any 5 minutes of a step',
+        subtitle: 'DHT nodes with each NAT type',
+        installs: true,
         unit: 'count',
         stack: true,
         series: ['open', 'consistent', 'random', 'unknown'].map((type) => ({
@@ -306,7 +311,7 @@ export const DASHBOARDS = [
       {
         title: 'Installs',
         unit: 'count',
-        hint: 'Most installs in any 5 minutes of the time range',
+        hint: 'Most installs in any step of the time range',
         value: (totals) => maxOf(totals, (t) => t.installs)
       },
       {
@@ -323,7 +328,7 @@ export const DASHBOARDS = [
     panels: [
       {
         title: 'Installs by version',
-        subtitle: 'Most installs in any 5 minutes of a step',
+        installs: true,
         unit: 'count',
         stack: true,
         wide: true,

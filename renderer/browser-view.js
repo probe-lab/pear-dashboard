@@ -4,7 +4,7 @@
 import { h } from './dom.js'
 import { localStart } from './format.js'
 
-const START = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/ // the 5 minutes of a total, in UTC
+const START = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/ // the start of the period of a total, in UTC
 
 // The console keeps its lines while the window is open, also on other pages
 const history = [] // commands, newest last
@@ -316,12 +316,12 @@ function isTotal(json) {
 
 // What the key and the count of a total say
 function facts(path, { count }) {
-  const [, version, platform, process, start] = path.split('/')
+  const [, version, platform, process, length, start] = path.split('/')
   const items = [
     ['Version', version],
     ['Platform', platform],
     ['Process', process],
-    ['5 minutes from', start ? localStart(start) + ' (' + start + ' UTC)' : ''],
+    ['Period', start ? `${length} from ${localStart(start)} (${start} UTC)` : ''],
     ['Samples counted', String(count)]
   ]
   return h(
