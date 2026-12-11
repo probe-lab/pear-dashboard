@@ -20,7 +20,7 @@ Pear Dashboard has two modes:
 | Read only               | The read token of the app       | Reads the totals that the collectors of the app write. It gets them from the blind peers in the token, also while no collector is online. It writes nothing. |
 | Collect on this machine | The `collector.json` of the app | Is one more collector of the app while it is open. It reads the logs of the installs, counts totals and writes them to the shared database.                  |
 
-The collector prints the read token at `--init`, and again with `--tokens`. `collector.json` is in the storage directory of the collector.
+The collector prints the read token at `pear-metrics-collector init`, and again with `pear-metrics-collector tokens`. `collector.json` is in the storage directory of the collector, by default `~/.pear/metrics/<name>`.
 
 The install needs the folders `pear-metrics` and `pear-metrics-collector` next to this one, because the collector is a local dependency for now. npm installs it as a copy (see `.npmrc`) and does not refresh that copy by itself. After a change in the collector, remove `node_modules/pear-metrics-collector` and `node_modules/pear-metrics`, then run the install again.
 
@@ -43,7 +43,7 @@ npm start -- --read <read token>
 npm start -- --collector <path to collector.json>
 ```
 
-A token on the command line shows in the process list of the machine. Without a flag and without a saved setup, the dashboard uses `metrics.readToken` in `package.json`, if it is set. Do not commit the token.
+A token on the command line shows in the process list of the machine. Without a flag and without a saved setup, the dashboard uses `metrics.readToken` in `package.json`, if it is set. Do not commit the token, and do not put it into `pear.json`. The read token is a secret in the sealed scenario, and each peer of the app can read the files in the staged drive.
 
 ### Collect mode
 
