@@ -89,7 +89,7 @@ surface the conflict instead of working around it. Exceptions are expected to be
 rare.
 
 - ✅ **Always:** if your change makes a _descriptive_ statement in AGENTS.md or
-  `agent_docs/` false, update the doc and flag it in your summary; if it conflicts
+  `docs/` false, update the doc and flag it in your summary; if it conflicts
   with a contract or boundary, stop and ask instead — never rewrite a rule to
   legalize your own change
 - ✅ **Always:** check worker changes in a packaged build (`npm run package`) —
@@ -108,15 +108,15 @@ rare.
 
 ## Topic docs — match your task, read the doc BEFORE editing that area
 
-Each `agent_docs/` file holds only code-verified facts you cannot deduce from this
+Each `docs/` file holds only code-verified facts you cannot deduce from this
 repo's sources (cross-package contracts, failure semantics, dependency behavior);
 each opens with its own scope statement. Routing:
 
 - Editing `electron/`, `renderer/`, `workers/`, or debugging worker spawn/IPC/startup
-  → [`agent_docs/architecture.md`](agent_docs/architecture.md)
+  → [`docs/architecture.md`](docs/architecture.md)
 - Touching the update flow or update UI, adding P2P data, or debugging missing
-  updates → [`agent_docs/updates.md`](agent_docs/updates.md)
+  updates → [`docs/updates.md`](docs/updates.md)
 - Touching `forge.config.js`, `build/`, `flatpak/`, rebranding, or signing
-  → [`agent_docs/packaging.md`](agent_docs/packaging.md)
+  → [`docs/packaging.md`](docs/packaging.md)
 - Touching `.github/`, or cutting/troubleshooting a release
-  → [`agent_docs/releases.md`](agent_docs/releases.md)
+  → [`docs/releases.md`](docs/releases.md)
