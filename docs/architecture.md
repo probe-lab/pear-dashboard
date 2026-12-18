@@ -32,17 +32,17 @@ The code is small — read it for the wiring; below are only the non-obvious fac
   directory (written by the Setup page, mode 0600, with a copy of `collector.json` in
   collect mode), else from `package.json`. A setup from a flag is not saved, and the
   Setup page cannot change it in that run. The file dialog for `collector.json` runs in
-  main, and main keeps the content: the window gets the file name and the check result.
+  main and opens in `~/.pear/metrics`, where `pear-metrics-collector init` saves the
+  keys. Main keeps the content: the window gets the file name and the check result.
 - Main has no code that reads tokens. To check a setup it asks the worker
   (`metrics:check` → `metrics:checked`, 5 s timeout), and `MetricsState.check()`
   answers without opening anything. The worker then checks again when it opens.
-- `pear-metrics-collector` is a local `file:` dependency. `.npmrc` sets
+- `pear-metrics-collector` comes from the npm registry. To try a local change of it, run
+  `npm install --no-save ../pear-metrics-collector`. `.npmrc` sets
   `install-links=true`, so npm installs a copy and dedupes its dependencies; a
   symlink would bring a second corestore and hypercore from the collector's own
-  `node_modules`. npm does
-  not refresh the copy by itself (a plain install says "up to date"): after a change in
-  the collector, remove `node_modules/pear-metrics-collector` and
-  `node_modules/pear-metrics`, then install again.
+  `node_modules`. To go back to the published version, remove
+  `node_modules/pear-metrics-collector`, then install again.
 - The worker is a module for cross-platform reuse (desktop + mobile). For a
   single-platform project, copy `hello-pear-worker/index.js` into
   `workers/main.js` and develop it in-project (per that package's README).

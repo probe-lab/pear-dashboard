@@ -22,7 +22,7 @@ Pear Dashboard has two modes:
 
 The collector prints the read token at `pear-metrics-collector init`, and again with `pear-metrics-collector tokens`. `collector.json` is in the storage directory of the collector, by default `~/.pear/metrics/<name>`.
 
-The install needs the folders `pear-metrics` and `pear-metrics-collector` next to this one, because the collector is a local dependency for now. npm installs it as a copy (see `.npmrc`) and does not refresh that copy by itself. After a change in the collector, remove `node_modules/pear-metrics-collector` and `node_modules/pear-metrics`, then run the install again.
+npm installs the collector from the registry. To try a local change of the collector, see [docs/architecture.md](docs/architecture.md).
 
 ```sh
 npm run install:mac   # macOS
@@ -32,7 +32,7 @@ npm start
 
 ### Setup
 
-At the first start, the Setup page shows. Pick the mode, then paste the read token or pick the `collector.json` file. The page says if the value is valid and how many blind peers hold the totals. `Start` saves the setup and opens the database. Open the Setup page again to change the setup later.
+At the first start, the Setup page shows. Pick the mode, then paste the read token or pick the `collector.json` file. The file dialog opens in `~/.pear/metrics`, if that folder is there. The page says if the value is valid and how many blind peers hold the totals. `Start` saves the setup and opens the database. Open the Setup page again to change the setup later.
 
 The dashboard saves the setup as `setup.json` in its storage directory and uses it at each start. In collect mode this file holds a copy of `collector.json`, with the collector secret key. On macOS and Linux only the owner can read the file. The content of `collector.json` does not get to the window: the main process reads the file and gives it to the worker.
 
@@ -84,7 +84,7 @@ To try it on one machine, run `npm run dev:network` in the folder of the collect
 
 ```sh
 npm start -- --read <read token> --bootstrap 127.0.0.1:<port>
-npm start -- --collector ../pear-metrics-collector/collector/collector.json --bootstrap 127.0.0.1:<port>
+npm start -- --collector /tmp/collector/collector.json --bootstrap 127.0.0.1:<port>
 ```
 
 ## Table of Contents
