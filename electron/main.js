@@ -65,11 +65,14 @@ ipcMain.handle('setup:check', (evt, readToken) => {
   return check({ mode: 'read', readToken: String(readToken).trim() })
 })
 ipcMain.handle('setup:pick', async (evt) => {
+  // Where `pear-metrics-collector init` saves the keys. The folder is hidden.
+  const dir = path.join(os.homedir(), '.pear', 'metrics')
   const { canceled, filePaths } = await dialog.showOpenDialog(
     BrowserWindow.fromWebContents(evt.sender),
     {
       title: 'Pick the collector.json of the app',
-      properties: ['openFile'],
+      defaultPath: fs.existsSync(dir) ? dir : undefined,
+      properties: ['openFile', 'showHiddenFiles'],
       filters: [{ name: 'JSON', extensions: ['json'] }]
     }
   )
